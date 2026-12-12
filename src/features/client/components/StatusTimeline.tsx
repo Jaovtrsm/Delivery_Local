@@ -1,0 +1,51 @@
+import type { ClientOrder, OrderStatus } from '../types';
+import { formatDate } from '../formatters';
+
+const normalStatuses: OrderStatus[] = ['received', 'preparing', 'out_for_delivery', 'delivered'];
+const labels: Record<OrderStatus, string> = {
+  received: 'Recebido',
+  preparing: 'Em preparação',
+  out_for_delivery: 'Saiu para entrega',
+  delivered: 'Entregue',
+  cancelled: 'Cancelado',
+};
+
+export function getStatusLabel(status: OrderStatus) {
+  return labels[status];
+}
+
+export function StatusTimeline({ order }: { order: ClientOrder }) {
+  if (order.status === 'cancelled') {
+    return (
+      <div className="status-cancelled" role="status">
+        <span className="status-cancelled__icon" aria-hidden="true">×</span>
+        <div>
+          <strong>Pedido cancelado</strong>
+          <p>O pedido foi cancelado antes do início do preparo.</p>
+        </div>
+      </div>
+    );
+  }
+
+  const currentIndex = normalStatuses.indexOf(order.status);
+  return (
+    <ol className="status-timeline" aria-label="Etapas do pedido">
+      {normalStatuses.map((status, index) => {
+        const event = order.events.find((item) => item.status === status);
+        const complete = index < currentIndex;
+        const current = index === currentIndex;
+        return (
+          <li className={`status-step ${complete ? 'is-complete' : ''} ${current ? 'is-current' : ''}`} key={status} aria-current={current ? 'step' : undefined}>
+            <span className="status-timeline__dot" aria-hidden="true">{complete ? '✓' : index + 1}</span>
+            <div className="status-timeline__copy">
+              <strong>{labels[status]}</strong>
+              <span>{event ? formatDate(event.occurredAt) : 'Aguardando próxima etapa'}</span>
+              {event?.note && <small>{event.note}</small>}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
