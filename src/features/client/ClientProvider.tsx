@@ -101,7 +101,7 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     let live = true;
     const refresh = () => apiRequest<ClientOrder[]>('/orders').then((remote) => {
       if (!live) return;
-      setState((current) => ({ ...current, orders: [...remote, ...current.orders.filter((order) => order.simulation)] }));
+      setState((current) => ({ ...current, orders: remote }));
     }).catch(() => undefined);
     void refresh();
     const timer = window.setInterval(refresh, 5_000);
@@ -267,70 +267,23 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     return order;
   }
 
-  async function cancelReceivedOrder(orderId: string) {
-    const canCancel = state.orders.some((order) => order.id === orderId && order.status === 'received');
-    if (!canCancel) return false;
-    const existing = state.orders.find((order) => order.id === orderId);
-    if (existing && !existing.simulation) {
-      const updated = await apiRequest<ClientOrder>(`/orders/${orderId}/cancel`, { method: 'PATCH' });
-      setState((current) => ({ ...current, orders: current.orders.map((order) => order.id === orderId ? updated : order) }));
-      return true;
-    }
-    setState((current) => ({
+  async function changeCancellation(orderId: string, action: 'cancel' | 'cancellation-request') {
+    const existing = state.orders.find(order => order.id === orderId);
+    if (!existing || existing.simulation) return false;
+    const updated = await apiRequest<ClientOrder>(`/orders/${orderId}/${action}`, { method: 'PATCH' });
+    setState(current => ({
       ...current,
-      orders: current.orders.map((order) => {
-        if (order.id !== orderId || order.status !== 'received') return order;
-        const occurredAt = new Date().toISOString();
-        return {
-          ...order,
-          status: 'cancelled',
-          statusUpdatedAt: occurredAt,
-          events: [
-            ...order.events,
-            {
-              status: 'cancelled',
-              occurredAt,
-              responsible: 'Cliente · cancelamento demonstrativo',
-            },
-          ],
-        };
-      }),
+      orders: current.orders.map(order => order.id === orderId ? updated : order),
     }));
     return true;
   }
 
-  async function requestPreparationCancellation(orderId: string) {
-    const canRequest = state.orders.some((order) => order.id === orderId && order.status === 'preparing' && !order.cancellationRequestAt);
-    if (!canRequest) return false;
-    const existing = state.orders.find((order) => order.id === orderId);
-    if (existing && !existing.simulation) {
-      const updated = await apiRequest<ClientOrder>(`/orders/${orderId}/cancellation-request`, { method: 'PATCH' });
-      setState((current) => ({ ...current, orders: current.orders.map((order) => order.id === orderId ? updated : order) }));
-      return true;
-    }
-    setState((current) => ({
-      ...current,
-      orders: current.orders.map((order) => {
-        if (order.id !== orderId || order.status !== 'preparing' || order.cancellationRequestAt) {
-          return order;
-        }
-        const occurredAt = new Date().toISOString();
-        return {
-          ...order,
-          cancellationRequestAt: occurredAt,
-          events: [
-            ...order.events,
-            {
-              status: order.status,
-              occurredAt,
-              responsible: 'Cliente · solicitação demonstrativa',
-              note: 'Solicitação enviada para avaliação do estabelecimento.',
-            },
-          ],
-        };
-      }),
-    }));
-    return true;
+  function cancelReceivedOrder(orderId: string) {
+    return changeCancellation(orderId, 'cancel');
+  }
+
+  function requestPreparationCancellation(orderId: string) {
+    return changeCancellation(orderId, 'cancellation-request');
   }
 
   function reorderOrder(orderId: string, replaceEstablishment = false): AddToCartResult | 'incomplete' {

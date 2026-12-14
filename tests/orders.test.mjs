@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, backup } from 'node:sqlite';
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -17,11 +17,17 @@ const orderBody = {
 };
 
 // Sempre iniciar uma cópia da API, nunca abrir o banco do projeto.
-async function launch(mode = 'test') {
+async function launch(mode = 'test', existing) {
   const root = mkdtempSync(join(tmpdir(), 'perto-orders-'));
+  if (existing) {
+    mkdirSync(join(root, 'data'));
+    await backup(existing, join(root, 'data/delivery-local.sqlite'));
+  }
   mkdirSync(join(root, 'api'));
   copyFileSync(new URL('../api/server.mjs', import.meta.url), join(root, 'api/server.mjs'));
-  const child = spawn(process.execPath, ['api/server.mjs'], {
+  // Só o processo filho de teste usa um relógio fixo para forçar colisões.
+  const args = mode === 'test' ? ['--import', 'data:text/javascript,Date.now%3D()%3D%3E1800000000000'] : [];
+  const child = spawn(process.execPath, [...args, 'api/server.mjs'], {
     cwd: root, windowsHide: true,
     env: { ...process.env, API_PORT: '0', NODE_ENV: mode, JWT_SECRET: randomUUID(), DEMO_PASSWORD: password },
   });
@@ -48,8 +54,9 @@ async function launch(mode = 'test') {
         body: JSON.stringify(body), signal: AbortSignal.timeout(5000),
       });
       const data = await response.json();
-      assert.equal(response.status, expected, method + ' ' + path + ' HTTP ' + response.status + ' ' + (data.error || ''));
-      return { data, cookie: response.headers.get('set-cookie')?.split(';')[0] };
+      const allowed = Array.isArray(expected) ? expected : [expected];
+      assert.ok(allowed.includes(response.status), method + ' ' + path + ' HTTP ' + response.status + ' ' + (data.error || ''));
+      return { data, status: response.status, cookie: response.headers.get('set-cookie')?.split(';')[0] };
     }
     return { db, request, close };
   } catch (error) {
@@ -185,3 +192,93 @@ test('falha de evento desfaz criação, avanço, recusa, cancelamento e solicita
     db.exec('DROP TRIGGER test_failure');
   }
 });
+
+test('catálogo, endereço, quantidades, loja e produto inválidos', async () => {
+  const stores = await get('establishments', '');
+  assert.equal(stores.length, 4);
+  assert.equal((await get('products', '')).length, 12);
+  const [item] = orderBody.items;
+  const beforeCount = (await get('orders')).length;
+  for (const invalid of [
+    { address: {} }, { items: [] }, { paymentAgreement: 'online' },
+    { establishmentId: 'outra' }, { establishmentId: 'forno-da-vila' },
+    { items: [{ ...item, productId: 'inexistente' }] },
+    ...[0, -1, 21, 1.5].map(quantity => ({ items: [{ ...item, quantity }] })),
+  ]) await create({ ...orderBody, ...invalid }, 400);
+  assert.equal((await get('orders')).length, beforeCount);
+});
+
+test('arquivamento e pausa impedem compras sem perder o histórico', async () => {
+  const product = (await request('POST', 'merchant/products', 201, merchant, {
+    name: 'Item teste', description: 'Teste', priceCents: 3500, category: 'Teste',
+  })).data;
+  const path = 'merchant/products/' + product.id;
+  const body = { ...orderBody, items: [{ productId: product.id, quantity: 1 }] };
+  const order = await create(body);
+  await request('PATCH', path, 404, secondShop, { available: false });
+  await request('PATCH', path, 200, merchant, { available: false, priceCents: 4200 });
+  await create(body, 400);
+  await request('DELETE', path, 200, merchant);
+  await create(body, 400);
+  // Linha legada inconsistente: archived deve prevalecer sobre available.
+  db.prepare('UPDATE products SET available=1 WHERE id=?').run(product.id);
+  await create(body, 400);
+  await request('PATCH', path, 404, merchant, { available: true });
+  assert.ok(!(await get('products', '')).some(p => p.id === product.id));
+  assert.deepEqual(await get('orders/' + order.id), order);
+});
+
+test('relógio fixo não duplica códigos públicos nem altera pedidos anteriores', async () => {
+  const first = await create();
+  const second = await create();
+  assert.match(second.displayId, /^PT-\d{7}$/);
+  assert.notEqual(first.displayId, second.displayId);
+  assert.equal((await get('orders/' + first.id)).displayId, first.displayId);
+});
+
+test('decisões simultâneas incompatíveis produzem só um evento terminal de decisão', async () => {
+  const { id } = await create();
+  const race = await Promise.all([
+    ['status', merchant, { status: 'preparing' }], ['refuse', merchant, {}], ['cancel', customer, {}],
+  ].map(([action, cookie, body]) => request('PATCH', 'orders/' + id + '/' + action, [200, 400], cookie, body)));
+  assert.equal(race.filter(r => r.status === 200).length, 1);
+  const persisted = await get('orders/' + id);
+  assert.equal(persisted.events.length, 2);
+  assert.equal(persisted.status, race.find(r => r.status === 200).data.status);
+  assert.equal(persisted.events[1].status, persisted.status);
+});
+
+test('banco íntegro após operações', () => {
+  assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
+  assert.equal(db.prepare(`SELECT count(*) n FROM orders o
+    WHERE NOT EXISTS (SELECT 1 FROM order_events WHERE order_id=o.id)
+    OR NOT EXISTS (SELECT 1 FROM order_items WHERE order_id=o.id)`).get().n, 0);
+});
+
+test('reinicialização em produção preserva registros anteriores', async () => {
+  const order = await create();
+  await patch(order.id, 'refuse', merchant);
+  const persisted = await get('orders/' + order.id);
+  const restarted = await launch('production', db);
+  try {
+    const auth = await restarted.request('POST', 'auth/login', 200, '', { email: 'cliente@example.invalid', password });
+    const result = await restarted.request('GET', 'orders/' + order.id, 200, auth.cookie);
+    assert.deepEqual(result.data, persisted);
+  } finally {
+    await restarted.close();
+  }
+});
+
+for (const mode of ['development', 'production']) {
+  test('inicialização isolada em ' + mode, async () => {
+    const server = await launch(mode);
+    try {
+      const counts = ['users', 'establishments', 'products'].map(table =>
+        server.db.prepare('SELECT count(*) n FROM ' + table).get().n);
+      assert.deepEqual(counts, mode === 'production' ? [0, 0, 0] : [5, 4, 12]);
+    } finally {
+      await server.close();
+    }
+  });
+}

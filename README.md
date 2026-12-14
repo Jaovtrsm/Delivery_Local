@@ -2,21 +2,23 @@
 
 Plataforma web responsiva para clientes e pequenos estabelecimentos. A interface mantém a identidade, componentes, telas e dados de demonstração existentes na base do projeto; os fluxos de conta, catálogo, pedidos e gestão do estabelecimento usam uma API REST local.
 
+Projeto original de João Victor da Silva Mineiro. Bruno Jeronimo do Nascimento contribuiu com a API, SQLite, integração do cliente e painel do lojista. A consolidação preserva os dois históricos Git.
+
 ## Requisitos
 
-- Node.js 24 ou superior (usa `node:sqlite`, módulo integrado ao Node).
-- npm (ou pnpm).
+- Node.js 24 é o alvo com node:sqlite. Fase 1 executada provisoriamente no 26.13.1, ainda sem validação no 24.
+- npm com package-lock.json.
 
 ## Executar no IntelliJ ou VS Code
 
 ```powershell
-npm.cmd install
+npm.cmd ci
 npm.cmd run dev:full
 ```
 
 Abra o endereço local exibido pelo Vite, normalmente `http://127.0.0.1:5173`. `dev:full` inicia a interface Vite e a API Node.js; a API usa a porta 3001 e o Vite encaminha `/api` para ela. Para executar em duas janelas de terminal, use `npm.cmd run api` e `npm.cmd run dev`.
 
-Na primeira inicialização a API cria `data/delivery-local.sqlite` e contas demonstrativas. A senha inicial dos perfis de demonstração é `PertoDemo2026!`; troque-a por `DEMO_PASSWORD` antes da primeira inicialização. A senha só é usada para o seed inicial, e as contas existentes não são redefinidas em inicializações seguintes.
+Com NODE_ENV ausente ou development, a API inicia em desenvolvimento. Somente development e test carregam catálogo de demonstração. Contas demonstrativas só são inseridas com a tabela de usuários vazia nesses modos. Defina DEMO_PASSWORD no ambiente antes do primeiro uso para escolher a senha local. Alterá-la depois não redefine contas existentes.
 
 Contas de cliente e loja para demonstração:
 
@@ -28,7 +30,18 @@ Contas de cliente e loja para demonstração:
 | Sabor da Terra | `loja.sabor-da-terra@perto.local` |
 | Verde & Grão | `loja.verde-grao@perto.local` |
 
-Para usar o serviço fora do modo de demonstração, configure `JWT_SECRET` para um segredo aleatório longo e defina `NODE_ENV=production`. Não use as contas nem a senha demonstrativa em uma publicação pública.
+Em produção, forneça NODE_ENV=production e JWT_SECRET aleatório exclusivo por ambiente. O servidor não carrega .env automaticamente. Use armazenamento próprio de produção, separado do desenvolvimento. Inicializar em produção não apaga dados preexistentes, inclusive demonstrações. API_PORT altera a porta da API, mas o proxy de desenvolvimento espera 3001.
+
+## Verificar localmente
+
+```powershell
+node --check api/server.mjs
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run build
+```
+
+Os testes com node:test criam cópias da API em diretórios temporários próprios, usam portas locais livres e bancos sintéticos e encerram seus processos. Em ambiente com restrição de leitura do esbuild, após o typecheck, use `node node_modules/vite/bin/vite.js build --configLoader runner`. Para iniciar o front-end nessa condição, use `node node_modules/vite/bin/vite.js --configLoader runner` com `npm.cmd run api` em outro terminal.
 
 ## Funcionalidades
 
@@ -44,11 +57,13 @@ Para usar o serviço fora do modo de demonstração, configure `JWT_SECRET` para
 - `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
 - `GET /api/establishments`, `GET /api/products?establishmentId=...`
 - `GET /api/orders`, `POST /api/orders`, `GET /api/orders/:id`
-- `PATCH /api/orders/:id/status`, `PATCH /api/orders/:id/cancel`, `PATCH /api/orders/:id/cancellation-request`
+- `PATCH /api/orders/:id/status`, `PATCH /api/orders/:id/cancel`, `PATCH /api/orders/:id/cancellation-request`, `PATCH /api/orders/:id/refuse`
 - `GET /api/merchant/profile`, `PATCH /api/merchant/profile`
 - `GET /api/merchant/products`, `POST /api/merchant/products`, `PATCH /api/merchant/products/:id`, `DELETE /api/merchant/products/:id`
 
 O pedido é verificado e calculado no servidor. A exclusão de produto o retira do catálogo sem apagar itens históricos de pedidos. O status guarda data, hora e responsável.
+
+O lojista pode recusar somente pedidos recebidos da própria loja. A operação /refuse não exige motivo. Pedido e evento são confirmados na mesma transação. A API expõe refused para a recusa e cancelled para o cancelamento. Para preservar o esquema atual, o SQLite usa o estado terminal cancelled em ambos e o evento refused diferencia a recusa. Códigos PT- com sete dígitos são reservados dentro da transação.
 
 ## Estrutura
 
@@ -63,4 +78,5 @@ O pedido é verificado e calculado no servidor. A exclusão de produto o retira 
 - Banco em arquivo local, pensado para execução e apresentação do MVP; publicação multiusuário precisa de banco e infraestrutura gerenciada.
 - O acesso do estabelecimento é criado por seed para os quatro estabelecimentos demonstrativos; cadastro público de novos lojistas e administração de plataforma ficam fora desta versão.
 - Recuperação de senha por e-mail, notificações externas, pagamentos online, chat e rastreamento GPS não são implementados.
-- Avaliações, favoritos e endereços do cliente ainda ficam no navegador; pedidos, produtos e sessões ficam no banco local.
+- Avaliações, favoritos e endereços ainda ficam no navegador. Produtos, contas e pedidos ficam no SQLite. A sessão usa cookie assinado, ainda sem revogação persistente.
+- Análise de solicitação de cancelamento em preparo e auditoria com estado anterior explícito permanecem pendentes. Esta versão não está homologada para produção.

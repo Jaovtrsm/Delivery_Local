@@ -13,7 +13,9 @@ const db = new DatabaseSync(path.join(dataDir, 'delivery-local.sqlite'));
 const port = Number(process.env.API_PORT || 3001);
 const secret = process.env.JWT_SECRET || 'development-only-change-this-secret-before-deploying';
 const demoPassword = process.env.DEMO_PASSWORD || 'PertoDemo2026!';
-const isProduction = process.env.NODE_ENV === 'production';
+const environment = process.env.NODE_ENV ?? 'development';
+const isProduction = environment === 'production';
+const seedDemo = environment === 'development' || environment === 'test';
 if (isProduction && (!process.env.JWT_SECRET || secret === 'development-only-change-this-secret-before-deploying')) {
   throw new Error('Defina JWT_SECRET antes de iniciar a API em produção.');
 }
@@ -39,10 +41,10 @@ const stores = [
 ];
 const insertStore=db.prepare(`INSERT OR IGNORE INTO establishments (id,name,description,category,category_label,delivery_fee_cents,min_order_cents,delivery_min,delivery_max,artwork) VALUES (?,?,?,?,?,?,?,?,?,?)`);
 const insertProduct=db.prepare(`INSERT OR IGNORE INTO products (id,establishment_id,name,description,price_cents,category,artwork,add_ons_json) VALUES (?,?,?,?,?,?,?,?)`);
-for(const s of stores){insertStore.run(s.id,s.name,s.description,s.category,s.category_label,s.delivery_fee_cents,s.min_order_cents,s.delivery_min,s.delivery_max,s.artwork);for(const p of s.products)insertProduct.run(p[0],s.id,p[1],p[2],p[3],p[4],p[5],JSON.stringify(p[6].map(a=>({id:a[0],name:a[1],priceCents:a[2]}))));}
+for(const s of seedDemo ? stores : []){insertStore.run(s.id,s.name,s.description,s.category,s.category_label,s.delivery_fee_cents,s.min_order_cents,s.delivery_min,s.delivery_max,s.artwork);for(const p of s.products)insertProduct.run(p[0],s.id,p[1],p[2],p[3],p[4],p[5],JSON.stringify(p[6].map(a=>({id:a[0],name:a[1],priceCents:a[2]}))));}
 
 const usersCount=db.prepare('SELECT COUNT(*) AS n FROM users').get().n;
-if(!usersCount&&!isProduction){
+if (!usersCount && seedDemo) {
   const addUser=db.prepare('INSERT INTO users(id,name,email,phone,salt,password_hash,role,establishment_id,created_at) VALUES(?,?,?,?,?,?,?,?,?)');
   const makeUser=(name,email,role,storeId=null)=>{const id=randomUUID(),salt=randomBytes(16).toString('hex'),hash=scryptSync(demoPassword,salt,64).toString('hex');addUser.run(id,name,email,'',salt,hash,role,storeId,new Date().toISOString());if(storeId)db.prepare('UPDATE establishments SET owner_user_id=? WHERE id=?').run(id,storeId);};
   makeUser('Cliente de demonstração','cliente@perto.local','customer');
@@ -96,6 +98,19 @@ function recordEvent(orderId, status, time, user, note = '') {
     .run(randomUUID(), orderId, status, time, user.name, note);
 }
 
+// Sob BEGIN IMMEDIATE, outro escritor não pode reservar o mesmo código.
+// Mantém o formato existente e avança em caso de colisão, inclusive na virada.
+function allocateDisplayId() {
+  const exists = db.prepare('SELECT 1 FROM orders WHERE display_id=?');
+  const space = 10_000_000;
+  const start = Date.now() % space;
+  for (let offset = 0; offset < space; offset++) {
+    const code = 'PT-' + String((start + offset) % space).padStart(7, '0');
+    if (!exists.get(code)) return code;
+  }
+  orderError(503, 'Não há código de pedido disponível.');
+}
+
 function createOrder(user, body) {
   const store = db.prepare('SELECT * FROM establishments WHERE id=? AND is_open=1').get(clean(body?.establishmentId, 100));
   if (!store) orderError(400, 'Estabelecimento indisponível.');
@@ -111,7 +126,7 @@ function createOrder(user, body) {
   }
 
   let subtotal = 0;
-  const findProduct = db.prepare('SELECT * FROM products WHERE id=? AND establishment_id=? AND available=1');
+  const findProduct = db.prepare('SELECT * FROM products WHERE id=? AND establishment_id=? AND available=1 AND archived=0');
   const lines = items.map(item => {
     const product = findProduct.get(clean(item?.productId, 100), store.id);
     const quantity = item?.quantity;
@@ -130,7 +145,7 @@ function createOrder(user, body) {
   }
   const time = new Date().toISOString();
   const id = randomUUID();
-  const code = 'PT-' + Date.now().toString().slice(-7);
+  const code = allocateDisplayId();
   db.prepare(`INSERT INTO orders(id,display_id,customer_id,establishment_id,address_json,payment_agreement,
     delivery_fee_cents,subtotal_cents,total_cents,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`)
     .run(id, code, user.id, store.id, JSON.stringify(address), paymentAgreement, store.delivery_fee_cents,
@@ -162,7 +177,9 @@ function updateOrder(user, session, id, action, body) {
     if (order.status !== 'preparing' || order.cancellation_request_at) {
       orderError(400, 'Não foi possível registrar esta solicitação.');
     }
-    db.prepare('UPDATE orders SET cancellation_request_at=?, updated_at=? WHERE id=?').run(time, time, id);
+    const result = db.prepare(`UPDATE orders SET cancellation_request_at=?, updated_at=?
+      WHERE id=? AND status='preparing' AND cancellation_request_at IS NULL`).run(time, time, id);
+    if (!result.changes) orderError(409, 'O pedido já foi atualizado.');
     recordEvent(id, 'preparing', time, user, 'Solicitação de cancelamento enviada para avaliação.');
     return id;
   }
@@ -179,7 +196,9 @@ function updateOrder(user, session, id, action, body) {
   }
   // Mantém o CHECK legado. O evento terminal distingue a recusa na leitura.
   const storedStatus = status === 'refused' ? 'cancelled' : status;
-  db.prepare('UPDATE orders SET status=?, updated_at=? WHERE id=?').run(storedStatus, time, id);
+  const result = db.prepare('UPDATE orders SET status=?, updated_at=? WHERE id=? AND status=?')
+    .run(storedStatus, time, id, order.status);
+  if (!result.changes) orderError(409, 'O pedido já foi atualizado.');
   recordEvent(id, status, time, user, note);
   return id;
 }
@@ -212,7 +231,7 @@ const server=createServer(async(req,res)=>{
     if(api==='api'&&area==='merchant'&&id==='profile'&&req.method==='PATCH'){const u=requireRole(req,res,'merchant');if(!u)return;const b=await readBody(req);db.prepare('UPDATE establishments SET description=?,is_open=? WHERE id=?').run(clean(b.description,500),b.isOpen?1:0,u.establishmentId);return send(res,200,mapEstablishment(db.prepare('SELECT * FROM establishments WHERE id=?').get(u.establishmentId)));}
     if(api==='api'&&area==='merchant'&&id==='products'&&req.method==='GET'){const u=requireRole(req,res,'merchant');if(!u)return;return send(res,200,productList(u.establishmentId,true));}
     if(api==='api'&&area==='merchant'&&id==='products'&&req.method==='POST'){const u=requireRole(req,res,'merchant');if(!u)return;const b=await readBody(req),name=clean(b.name,100),description=clean(b.description,500),category=clean(b.category,50),price=Number(b.priceCents);if(!name||!description||!category||!Number.isInteger(price)||price<0)return send(res,400,{error:'Confira nome, descrição, categoria e preço.'});const pid=randomUUID();db.prepare('INSERT INTO products(id,establishment_id,name,description,price_cents,category,available,artwork,add_ons_json) VALUES(?,?,?,?,?,?,?,?,?)').run(pid,u.establishmentId,name,description,price,category,b.available===false?0:1,clean(b.artwork||'regional',30),'[]');return send(res,201,productList(u.establishmentId,true).find(x=>x.id===pid));}
-    if(api==='api'&&area==='merchant'&&id==='products'&&action&&req.method==='PATCH'){const u=requireRole(req,res,'merchant');if(!u)return;const current=db.prepare('SELECT * FROM products WHERE id=? AND establishment_id=?').get(action,u.establishmentId);if(!current)return send(res,404,{error:'Produto não encontrado.'});const b=await readBody(req),name=clean(b.name??current.name,100),description=clean(b.description??current.description,500),category=clean(b.category??current.category,50),price=Number(b.priceCents??current.price_cents);if(!name||!description||!category||!Number.isInteger(price)||price<0)return send(res,400,{error:'Confira os dados do produto.'});db.prepare('UPDATE products SET name=?,description=?,category=?,price_cents=?,available=? WHERE id=?').run(name,description,category,price,b.available===undefined?current.available:(b.available?1:0),action);return send(res,200,productList(u.establishmentId,true).find(x=>x.id===action));}
+    if(api==='api'&&area==='merchant'&&id==='products'&&action&&req.method==='PATCH'){const u=requireRole(req,res,'merchant');if(!u)return;const current=db.prepare('SELECT * FROM products WHERE id=? AND establishment_id=? AND archived=0').get(action,u.establishmentId);if(!current)return send(res,404,{error:'Produto não encontrado.'});const b=await readBody(req),name=clean(b.name??current.name,100),description=clean(b.description??current.description,500),category=clean(b.category??current.category,50),price=Number(b.priceCents??current.price_cents);if(!name||!description||!category||!Number.isInteger(price)||price<0)return send(res,400,{error:'Confira os dados do produto.'});db.prepare('UPDATE products SET name=?,description=?,category=?,price_cents=?,available=? WHERE id=? AND establishment_id=? AND archived=0').run(name,description,category,price,b.available===undefined?current.available:(b.available?1:0),action,u.establishmentId);return send(res,200,productList(u.establishmentId,true).find(x=>x.id===action));}
     if(api==='api'&&area==='merchant'&&id==='products'&&action&&req.method==='DELETE'){const u=requireRole(req,res,'merchant');if(!u)return;const result=db.prepare('UPDATE products SET available=0,archived=1 WHERE id=? AND establishment_id=?').run(action,u.establishmentId);if(!result.changes)return send(res,404,{error:'Produto não encontrado.'});return send(res,200,{ok:true});}
     if (api === 'api' && area === 'orders') {
       const collection = p.length === 2;
