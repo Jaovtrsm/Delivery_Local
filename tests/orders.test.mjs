@@ -42,7 +42,11 @@ async function launch(mode = 'test', existing) {
   }
   try {
     const [message] = await Promise.race([
-      once(child.stdout, 'data', { signal: AbortSignal.timeout(10000) }),
+      (async () => {
+        for await (const line of child.stdout) if (String(line).includes('http://')) return [line];
+        throw Error('API não iniciou: ' + errors);
+      })(),
+      new Promise((_, reject) => setTimeout(() => reject(Error('Tempo de inicialização excedido.')), 10000).unref()),
       closed.then(() => { throw Error('API encerrou durante o teste: ' + errors); }),
     ]);
     const url = String(message).match(/http:\/\/127\.0\.0\.1:\d+/)[0];
@@ -153,6 +157,11 @@ test('recusa exclusiva da loja no recebimento e visível ao cliente', async () =
   await patch(id, 'cancel', customer, 400);
   const order = await get('orders/' + id);
   assert.equal(order.status, 'refused');
+  assert.equal(db.prepare('SELECT status FROM orders WHERE id=?').get(id).status, 'refused');
+  assert.equal(order.events.at(-1).previousStatus, 'received');
+  assert.equal(order.events.at(-1).eventType, 'refused');
+  assert.equal(db.prepare("SELECT actor_id FROM order_events WHERE order_id=? AND status='refused'").get(id).actor_id,
+    (await get('auth/me', merchant)).user.id);
   assert.deepEqual(order.events.map(e => e.status), ['received', 'refused']);
   assert.equal((await get('orders')).find(o => o.id === id).status, 'refused');
 });
@@ -168,6 +177,8 @@ test('cancelamento imediato e solicitação em preparação são distintos', asy
   const requested = await patch(b.id, 'cancellation-request', customer);
   assert.equal(requested.status, 'preparing');
   assert.ok(requested.cancellationRequestAt);
+  assert.equal(requested.events.at(-1).eventType, 'cancellation_requested');
+  assert.equal(requested.events.at(-1).previousStatus, 'preparing');
   assert.equal(requested.events.length, 3);
   await patch(b.id, 'cancellation-request', customer, 400);
 });

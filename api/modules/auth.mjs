@@ -16,6 +16,9 @@ export function authorize(req, roles) {
   if (!roles.length) return;
   const user = auth(req);
   if (!user) fail(401, 'Entre para continuar.');
+  if (user.role === 'merchant' && !db.prepare('SELECT 1 FROM establishments WHERE id=? AND owner_user_id=?').get(user.establishmentId, user.sub)) {
+    fail(403, 'Loja sem vínculo autorizado.');
+  }
   if (!roles.includes(user.role)) fail(403, 'Acesso não autorizado.');
   return user;
 }

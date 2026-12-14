@@ -5,8 +5,7 @@ import { clean, fail as orderError, send } from '../http.mjs';
 function orderById(id){const o=db.prepare('SELECT o.*,e.name AS establishment_name,u.name AS customer_name FROM orders o JOIN establishments e ON e.id=o.establishment_id JOIN users u ON u.id=o.customer_id WHERE o.id=?').get(id);if(!o)return null;
   const result={id:o.id,displayId:o.display_id,establishmentId:o.establishment_id,establishmentName:o.establishment_name,customerName:o.customer_name,address:JSON.parse(o.address_json),paymentAgreement:o.payment_agreement,deliveryFeeCents:o.delivery_fee_cents,subtotalCents:o.subtotal_cents,totalCents:o.total_cents,status:o.status,createdAt:o.created_at,statusUpdatedAt:o.updated_at,cancellationRequestAt:o.cancellation_request_at||undefined,simulation:false,
     items:rows('SELECT * FROM order_items WHERE order_id=?',id).map(i=>({id:i.id,productId:i.product_id,name:i.product_name,description:'',artwork:'regional',unitPriceCents:i.unit_price_cents,quantity:i.quantity,addOns:JSON.parse(i.add_ons_json),note:i.note})),
-    events:rows('SELECT * FROM order_events WHERE order_id=? ORDER BY occurred_at, rowid',id).map(e=>({status:e.status,occurredAt:e.occurred_at,responsible:e.responsible,note:e.note||undefined}))};
-  if (result.status === 'cancelled' && result.events.at(-1)?.status === 'refused') result.status = 'refused';
+    events:rows('SELECT * FROM order_events WHERE order_id=? ORDER BY occurred_at, rowid',id).map(e=>({status:e.status,previousStatus:e.previous_status,eventType:e.event_type,occurredAt:e.occurred_at,responsible:e.responsible,note:e.note||undefined}))};
   return result;
 }
 function listOrders(u){let ids;if(u.role==='merchant')ids=rows('SELECT id FROM orders WHERE establishment_id=? ORDER BY created_at DESC',u.establishmentId);else if(u.role==='customer')ids=rows('SELECT id FROM orders WHERE customer_id=? ORDER BY created_at DESC',u.sub);else return [];return ids.map(x=>orderById(x.id));}
@@ -29,9 +28,9 @@ function writeOrder(session, operation) {
   }
 }
 
-function recordEvent(orderId, status, time, user, note = '') {
-  db.prepare('INSERT INTO order_events(id,order_id,status,occurred_at,responsible,note) VALUES(?,?,?,?,?,?)')
-    .run(randomUUID(), orderId, status, time, user.name, note);
+function recordEvent(orderId, status, time, user, note = '', previous = null, type = 'created') {
+  db.prepare(`INSERT INTO order_events(id,order_id,status,occurred_at,responsible,note,previous_status,actor_id,event_type)
+    VALUES(?,?,?,?,?,?,?,?,?)`).run(randomUUID(), orderId, status, time, user.name, note, previous, user.id, type);
 }
 
 // Sob BEGIN IMMEDIATE, outro escritor não pode reservar o mesmo código.
@@ -116,7 +115,7 @@ function updateOrder(user, session, id, action, body) {
     const result = db.prepare(`UPDATE orders SET cancellation_request_at=?, updated_at=?
       WHERE id=? AND status='preparing' AND cancellation_request_at IS NULL`).run(time, time, id);
     if (!result.changes) orderError(409, 'O pedido já foi atualizado.');
-    recordEvent(id, 'preparing', time, user, 'Solicitação de cancelamento enviada para avaliação.');
+    recordEvent(id, 'preparing', time, user, 'Solicitação de cancelamento enviada para avaliação.', order.status, 'cancellation_requested');
     return id;
   }
   if (action === 'status') {
@@ -130,12 +129,10 @@ function updateOrder(user, session, id, action, body) {
     status = action === 'refuse' ? 'refused' : 'cancelled';
     note = action === 'refuse' ? 'Pedido recusado pelo estabelecimento.' : 'Pedido cancelado pelo cliente.';
   }
-  // Mantém o CHECK legado. O evento terminal distingue a recusa na leitura.
-  const storedStatus = status === 'refused' ? 'cancelled' : status;
   const result = db.prepare('UPDATE orders SET status=?, updated_at=? WHERE id=? AND status=?')
-    .run(storedStatus, time, id, order.status);
+    .run(status, time, id, order.status);
   if (!result.changes) orderError(409, 'O pedido já foi atualizado.');
-  recordEvent(id, status, time, user, note);
+  recordEvent(id, status, time, user, note, order.status, action === 'status' ? 'status_changed' : status);
   return id;
 }
 
