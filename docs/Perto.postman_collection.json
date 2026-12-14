@@ -1,0 +1,761 @@
+{
+  "info": {
+    "name": "Pertô · API local",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Use somente contas sintéticas. Configure variáveis no ambiente local. Entre no perfil adequado e mantenha o cookie. Atualize IDs e revisão pelas respostas. Não sincronize segredos."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3001/api"
+    },
+    {
+      "key": "email",
+      "value": "cliente@example.invalid"
+    },
+    {
+      "key": "pedido",
+      "value": ""
+    },
+    {
+      "key": "produto",
+      "value": ""
+    },
+    {
+      "key": "endereco",
+      "value": ""
+    },
+    {
+      "key": "solicitante",
+      "value": ""
+    },
+    {
+      "key": "solicitacao",
+      "value": ""
+    },
+    {
+      "key": "senha",
+      "value": ""
+    },
+    {
+      "key": "novaSenha",
+      "value": ""
+    },
+    {
+      "key": "tokenLocal",
+      "value": ""
+    },
+    {
+      "key": "documentoTeste",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Verificar API",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health",
+            "description": "Acesso de público.",
+            "header": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "Autenticação",
+      "item": [
+        {
+          "name": "Cadastrar cliente",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/register",
+            "description": "Acesso de público.",
+            "header": [
+              {
+                "key": "X-Perto-Request",
+                "value": "1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Conta de teste\",\n  \"email\": \"cliente@example.invalid\",\n  \"password\": \"{{senha}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Entrar",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Acesso de público.",
+            "header": [
+              {
+                "key": "X-Perto-Request",
+                "value": "1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{senha}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sair",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/logout",
+            "description": "Acesso de opcional.",
+            "header": [
+              {
+                "key": "X-Perto-Request",
+                "value": "1"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Consultar sessão",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me",
+            "description": "Acesso de opcional.",
+            "header": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catálogo",
+      "item": [
+        {
+          "name": "Consultar lojas",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/establishments",
+            "description": "Acesso de público.",
+            "header": []
+          }
+        },
+        {
+          "name": "Consultar catálogo",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/products",
+            "description": "Acesso de público.",
+            "header": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "Estabelecimentos",
+      "item": [
+        {
+          "name": "Consultar loja própria",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/merchant/profile",
+            "description": "Acesso de lojista. Loja vinculada. Atualização parcial.",
+            "header": []
+          }
+        },
+        {
+          "name": "Atualizar loja própria",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/merchant/profile",
+            "description": "Acesso de lojista. Loja vinculada. Atualização parcial.",
+            "header": [
+              {
+                "key": "X-Perto-Request",
+                "value": "1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isOpen\": true,\n  \"description\": \"Cozinha local\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Solicitar cadastro",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/applications",
+            "description": "Acesso de público. Documento numérico com dígitos válidos. Edição com revisão atual, correção de rejeitada reenvia. Histórico do titular sem identidade do revisor.",
+            "header": [
+              {
+                "key": "X-Perto-Request",
+                "value": "1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Conta de teste\",\n  \"email\": \"loja@example.invalid\",\n  \"password\": \"{{senha}}\",\n  \"store\": \"Loja Exemplo\",\n  \"document\": \"{{documentoTeste}}\",\n  \"phone\": \"85900000000\",\n  \"street\": \"Rua A\",\n  \"number\": \"1\",\n  \"district\": \"Centro\",\n  \"city\": \"Cidade Teste\",\n  \"state\": \"CE\",\n  \"zip\": \"60000000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Solicitação e histórico do solicitante ou lojista",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/applications",
+            "description": "Acesso de solicitante ou lojista. Documento numérico com dígitos válidos. Edição com revisão atual, correção de rejeitada reenvia. Histórico do titular sem identidade do revisor.",
+            "header": []
+          }
+        },
+        {
+          "name": "Editar ou reenviar como titular",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/applications",
+            "description": "Acesso de solicitante. Documento numérico com dígitos válidos. Edição com revisão atual, correção de rejeitada reenvia. Histórico do titular sem identidade do revisor.",
+            "header": [
+              {
+                "key": "X-Perto-Request",
+                "value": "1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Conta de teste\",\n  \"email\": \"loja@example.invalid\",\n  \"store\": \"Loja Exemplo\",\n  \"document\": \"{{documentoTeste}}\",\n  \"phone\": \"85900000000\",\n  \"street\": \"Rua A\",\n  \"number\": \"1\",\n  \"district\": \"Centro\",\n  \"city\": \"Cidade Teste\",\n  \"state\": \"CE\",\n  \"zip\": \"60000000\",\n  \"revision\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Produtos",
+      "item": [
+        {
+          "name": "Consultar itens próprios",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/merchant/products",
+            "description": "Acesso de lojista.",
+            "header": []
+          }
+        },
+        {
+          "name": "Criar item",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/merchant/products",
+            "description": "Acesso de lojista.",
+            "header": [
+              {
+                "key": "X-Perto-Request",
+                "value": "1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Lanche\",\n  \"description\": \"Lanche de teste\",\n  \"category\": \"Lanches\",\n  \"priceCents\": 2500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Alterar item próprio",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/merchant/products/{{produto}}",
+            "description": "Acesso de lojista. Operação da loja. Exclusão arquiva sem apagar itens de pedidos.",
+            "header": [
+              {
+                "key": "X-Perto-Request",
+                "value": "1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"available\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Arquivar item próprio",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/merchant/products/{{produto}}",
+            "description": "Acesso de lojista. Operação da loja. Exclusão arquiva sem apagar itens de pedidos.",
+            "header": [
+              {
+                "key": "X-Perto-Request",
+                "value": "1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pedidos",
+      "item": [
+        {
+          "name": "Listar pedidos próprios",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/orders",
+            "description": "Acesso de cliente ou lojista. Uma loja aberta por pedido. Valores recalculados e adicionais únicos. expectedTotalCents opcional exige igualdade.",
+            "header": []
+          }
+        },
+        {
+          "name": "Comprar de uma loja com at_delivery ou agree_with_establishment",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/orders",
+            "description": "Acesso de cliente. Uma loja aberta por pedido. Valores recalculados e adicionais únicos. expectedTotalCents opcional exige igualdade.",
+            "header": [
+              {
+                "key": "X-Perto-Request",
+                "value": "1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"establishmentId\": \"quintal-burger\",\n  \"address\": {\n    \"street\": \"Rua Exemplo\",\n    \"district\": \"Centro\",\n    \"city\": \"Cidade Teste\",\n    \"number\": \"1\",\n    \"postalCode\": \"60000000\",\n    \"label\": \"Casa\"\n  },\n  \"paymentAgreement\": \"at_delivery\",\n  \"items\": [\n    {\n      \"productId\": \"quintal-smash\",\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Detalhar pedido próprio",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/orders/{{pedido}}",
+            "description": "Acesso de cliente ou lojista.",
+            "header": []
+          }
+        },
+        {
+          "name": "Avançar uma etapa do pedido da loja",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/orders/{{pedido}}/status",
+            "description": "Acesso de lojista. Recebido → preparo → saída → entregue. Saída encerra análise pendente sem recusa. Contato direto em trânsito.",
+            "header": [
+              {
+                "key": "X-Perto-Request",
+                "value": "1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"preparing\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Recusar pedido recebido da loja",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/orders/{{pedido}}/refuse",
+            "description": "Acesso de lojista. Recusa inicial exclusiva da loja em recebido.",
+            "header": [
+              {
+                "key": "X-Perto-Request",
+                "value": "1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cancelamentos",
+      "item": [
+        {
+          "name": "Cancelar pedido próprio recebido",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/orders/{{pedido}}/cancel",
+            "description": "Acesso de cliente.",
+            "header": [
+              {
+                "key": "X-Perto-Request",
+                "value": "1"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Solicitar cancelamento em preparo",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/orders/{{pedido}}/cancellation-request",
+            "description": "Acesso de cliente.",
+            "header": [
+              {
+                "key": "X-Perto-Request",
+                "value": "1"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Analisar solicitação pendente em preparo",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/orders/{{pedido}}/cancellation-decision",
+            "description": "Acesso de lojista. Envie cancellationRequestId como requestId. Em preparo, accept cancela e reject mantém o preparo e admite nova solicitação. Conflito retorna 409.",
+            "header": [
+              {
+                "key": "X-Perto-Request",
+                "value": "1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{solicitacao}}\",\n  \"decision\": \"accept\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Endereços",
+      "item": [
+        {
+          "name": "Listar endereços próprios",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/addresses",
+            "description": "Acesso de cliente.",
+            "header": []
+          }
+        },
+        {
+          "name": "Salvar endereço",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/addresses",
+            "description": "Acesso de cliente.",
+            "header": [
+              {
+                "key": "X-Perto-Request",
+                "value": "1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"street\": \"Rua Exemplo\",\n  \"district\": \"Centro\",\n  \"city\": \"Cidade Teste\",\n  \"number\": \"1\",\n  \"postalCode\": \"60000000\",\n  \"label\": \"Casa\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Atualizar endereço próprio completo",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/addresses/{{endereco}}",
+            "description": "Acesso de cliente.",
+            "header": [
+              {
+                "key": "X-Perto-Request",
+                "value": "1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"street\": \"Rua Exemplo\",\n  \"district\": \"Centro\",\n  \"city\": \"Cidade Teste\",\n  \"number\": \"1\",\n  \"postalCode\": \"60000000\",\n  \"label\": \"Casa\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Remover endereço próprio sem alterar pedidos",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/addresses/{{endereco}}",
+            "description": "Acesso de cliente.",
+            "header": [
+              {
+                "key": "X-Perto-Request",
+                "value": "1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Administração",
+      "item": [
+        {
+          "name": "Criar administrador comum (somente principal)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/accounts",
+            "description": "Acesso de principal.",
+            "header": [
+              {
+                "key": "X-Perto-Request",
+                "value": "1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Conta de teste\",\n  \"email\": \"admin@example.invalid\",\n  \"password\": \"{{senha}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Listar solicitações e decisões com autores (administradores)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/admin/applications",
+            "description": "Acesso de administrador. Decisão para a revisão pendente. Rejeição exige motivo. Aprovação cria loja fechada e revoga sessões anteriores.",
+            "header": []
+          }
+        },
+        {
+          "name": "Decidir como administrador, approved ou rejected (exige reason na rejeição)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/admin/applications",
+            "description": "Acesso de administrador. Decisão para a revisão pendente. Rejeição exige motivo. Aprovação cria loja fechada e revoga sessões anteriores.",
+            "header": [
+              {
+                "key": "X-Perto-Request",
+                "value": "1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"applicant\": \"{{solicitante}}\",\n  \"revision\": 1,\n  \"status\": \"rejected\",\n  \"reason\": \"Confira o endereço.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notificações",
+      "item": [
+        {
+          "name": "Notificações do titular (solicitante ou lojista)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/notifications",
+            "description": "Acesso de solicitante ou lojista.",
+            "header": []
+          }
+        },
+        {
+          "name": "Marcar notificação própria como lida",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/notifications",
+            "description": "Acesso de solicitante ou lojista.",
+            "header": [
+              {
+                "key": "X-Perto-Request",
+                "value": "1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"decision\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Recuperação de senha",
+      "item": [
+        {
+          "name": "Resposta neutra. Limite de três por e-mail em 15 minutos",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/recovery",
+            "description": "Acesso de público.",
+            "header": [
+              {
+                "key": "X-Perto-Request",
+                "value": "1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"cliente@example.invalid\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Consumir token único de 15 minutos e revogar sessões",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/reset",
+            "description": "Acesso de público.",
+            "header": [
+              {
+                "key": "X-Perto-Request",
+                "value": "1"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{tokenLocal}}\",\n  \"password\": \"{{novaSenha}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

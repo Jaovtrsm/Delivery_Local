@@ -13,3 +13,7 @@ dist/
 *.db-*
 .pnpm-store/
 .idea/
+
+/.swagger/
+*.log
+/backups/

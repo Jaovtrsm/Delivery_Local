@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Pertô",
-    "version": "3.0.0",
-    "description": "Sessão opaca por 12 h. Escritas exigem origem autorizada ou, sem Origin e Referer, X-Perto-Request: 1. Enviar application/json quando houver corpo. Erros JSON em error. Login opcionalmente restringe access a customer, merchant, applicant, store (solicitante ou lojista) ou platform_admin. No checkout, address.id seleciona um endereço próprio e prevalece sobre os campos informados."
+    "version": "4.0.0",
+    "description": "Sessão opaca por 12 h. Escritas exigem origem autorizada ou, sem Origin e Referer, X-Perto-Request: 1. Enviar application/json quando houver corpo. Erros JSON em error. Login opcionalmente restringe access a customer, merchant, applicant, store (solicitante ou lojista) ou platform_admin. No checkout, address.id seleciona um endereço próprio e prevalece sobre os campos informados. Máximo de 100000 bytes. Proibido atribuir perfil, titular ou vínculo. X-Perto-User opcional confere a identidade em rotas protegidas. OPTIONS nas rotas conhecidas retorna 204 com Allow. Valores em centavos. Exemplos fictícios."
   },
   "servers": [
     {
@@ -17,13 +17,675 @@
         "in": "cookie",
         "name": "perto_session"
       }
+    },
+    "schemas": {
+      "Erro": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "OK": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Saude": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          },
+          "database": {
+            "type": "string",
+            "enum": [
+              "sqlite"
+            ]
+          }
+        }
+      },
+      "Login": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              },
+              "principal": {
+                "type": "boolean"
+              },
+              "establishmentId": {
+                "type": "string",
+                "nullable": true
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "customer",
+                  "merchant",
+                  "applicant",
+                  "platform_admin"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "Sessao": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string"
+              },
+              "principal": {
+                "type": "boolean"
+              },
+              "establishmentId": {
+                "type": "string",
+                "nullable": true
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "customer",
+                  "merchant",
+                  "applicant",
+                  "platform_admin"
+                ]
+              }
+            },
+            "nullable": true
+          }
+        }
+      },
+      "Extra": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "priceCents": {
+            "type": "integer"
+          }
+        }
+      },
+      "Produto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "establishmentId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "artwork": {
+            "type": "string"
+          },
+          "priceCents": {
+            "type": "integer"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "addOns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Extra"
+            }
+          }
+        }
+      },
+      "Loja": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "categoryLabel": {
+            "type": "string"
+          },
+          "artwork": {
+            "type": "string"
+          },
+          "distance": {
+            "type": "string"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "isOpen": {
+            "type": "boolean"
+          },
+          "rating": {
+            "type": "number"
+          },
+          "reviewCount": {
+            "type": "integer"
+          },
+          "deliveryMin": {
+            "type": "integer"
+          },
+          "deliveryMax": {
+            "type": "integer"
+          },
+          "minOrderCents": {
+            "type": "integer"
+          },
+          "deliveryFeeCents": {
+            "type": "integer"
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Produto"
+            }
+          }
+        }
+      },
+      "Endereco": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "street": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "district": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "postalCode": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "complement": {
+            "type": "string"
+          }
+        }
+      },
+      "Item": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "artwork": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "unitPriceCents": {
+            "type": "integer"
+          },
+          "addOns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Extra"
+            }
+          }
+        }
+      },
+      "Evento": {
+        "type": "object",
+        "properties": {
+          "occurredAt": {
+            "type": "string"
+          },
+          "responsible": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "previousStatus": {
+            "type": "string",
+            "nullable": true
+          },
+          "eventType": {
+            "type": "string",
+            "enum": [
+              "legacy",
+              "created",
+              "status_changed",
+              "cancellation_requested",
+              "cancelled",
+              "refused",
+              "cancellation_accepted",
+              "cancellation_rejected",
+              "cancellation_closed"
+            ]
+          }
+        }
+      },
+      "Pedido": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "displayId": {
+            "type": "string"
+          },
+          "establishmentId": {
+            "type": "string"
+          },
+          "establishmentName": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "statusUpdatedAt": {
+            "type": "string"
+          },
+          "cancellationRequestId": {
+            "type": "string"
+          },
+          "cancellationRequestAt": {
+            "type": "string"
+          },
+          "simulation": {
+            "type": "boolean"
+          },
+          "address": {
+            "$ref": "#/components/schemas/Endereco"
+          },
+          "paymentAgreement": {
+            "type": "string",
+            "enum": [
+              "at_delivery",
+              "agree_with_establishment"
+            ]
+          },
+          "subtotalCents": {
+            "type": "integer"
+          },
+          "deliveryFeeCents": {
+            "type": "integer"
+          },
+          "totalCents": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "received",
+              "preparing",
+              "out_for_delivery",
+              "delivered",
+              "cancelled",
+              "refused"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Evento"
+            }
+          }
+        }
+      },
+      "Historico": {
+        "type": "object",
+        "properties": {
+          "decided": {
+            "type": "string"
+          },
+          "reviewer": {
+            "type": "string"
+          },
+          "reviewerId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ]
+          }
+        }
+      },
+      "Solicitacao": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "document": {
+            "type": "string"
+          },
+          "store": {
+            "type": "string"
+          },
+          "street": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "district": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "zip": {
+            "type": "string"
+          },
+          "extra": {
+            "type": "string"
+          },
+          "applicant": {
+            "type": "string"
+          },
+          "submitted": {
+            "type": "string"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Historico"
+            }
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          }
+        }
+      },
+      "Envio": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending"
+            ]
+          }
+        }
+      },
+      "Decisao": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected"
+            ]
+          },
+          "notification": {
+            "type": "string",
+            "enum": [
+              "created"
+            ]
+          }
+        }
+      },
+      "Aviso": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "created": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "integer"
+          },
+          "read_at": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "Mensagem": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "responses": {
+      "Erro400": {
+        "description": "Entrada ou transição inválida",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            }
+          }
+        }
+      },
+      "Erro401": {
+        "description": "Sessão ausente, expirada ou divergente, ou login inválido",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            }
+          }
+        }
+      },
+      "Erro403": {
+        "description": "Origem, perfil ou vínculo não autorizado",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            }
+          }
+        }
+      },
+      "Erro404": {
+        "description": "Recurso ausente ou fora do escopo",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            }
+          }
+        }
+      },
+      "Erro405": {
+        "description": "Método não permitido. Consulte Allow",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            }
+          }
+        }
+      },
+      "Erro409": {
+        "description": "Conflito de dados, revisão, preço ou solicitação obsoleta",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            }
+          }
+        }
+      },
+      "Erro413": {
+        "description": "Corpo acima do limite",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            }
+          }
+        }
+      },
+      "Erro415": {
+        "description": "Esperado application/json",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            }
+          }
+        }
+      },
+      "Erro429": {
+        "description": "Limite temporário. Aguarde Retry-After em segundos",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            }
+          }
+        },
+        "headers": {
+          "Retry-After": {
+            "schema": {
+              "type": "integer"
+            }
+          }
+        }
+      },
+      "Erro500": {
+        "description": "Falha interna",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            }
+          }
+        }
+      },
+      "Erro503": {
+        "description": "Códigos de pedido esgotados",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Erro"
+            }
+          }
+        }
+      }
     }
   },
   "paths": {
     "/health": {
       "get": {
         "summary": "Verificar API",
-        "description": "Acesso: público",
+        "description": "Acesso de público.",
         "parameters": [],
         "responses": {
           "200": {
@@ -31,45 +693,33 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Saude"
                 }
               }
             }
           },
-          "400": {
-            "description": "Entrada ou transição inválida"
-          },
-          "401": {
-            "description": "Sessão inválida"
-          },
-          "403": {
-            "description": "Operação não permitida"
-          },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
-          },
-          "409": {
-            "description": "Conflito"
-          },
-          "413": {
-            "description": "Corpo grande"
-          },
-          "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro405"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
           }
-        }
+        },
+        "tags": [
+          "Health"
+        ],
+        "operationId": "get_health",
+        "x-perfil": "público",
+        "security": []
       }
     },
     "/auth/register": {
       "post": {
         "summary": "Cadastrar cliente",
-        "description": "Acesso: público",
+        "description": "Acesso de público.",
         "parameters": [],
         "responses": {
           "201": {
@@ -77,37 +727,42 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Login"
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "Sessão HttpOnly emitida ou expirada",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
           },
           "400": {
-            "description": "Entrada ou transição inválida"
-          },
-          "401": {
-            "description": "Sessão inválida"
+            "$ref": "#/components/responses/Erro400"
           },
           "403": {
-            "description": "Operação não permitida"
+            "$ref": "#/components/responses/Erro403"
           },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
+            "$ref": "#/components/responses/Erro405"
           },
           "409": {
-            "description": "Conflito"
+            "$ref": "#/components/responses/Erro409"
           },
           "413": {
-            "description": "Corpo grande"
+            "$ref": "#/components/responses/Erro413"
           },
           "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro415"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "requestBody": {
@@ -127,7 +782,9 @@
                     "type": "string"
                   },
                   "password": {
-                    "type": "string"
+                    "type": "string",
+                    "format": "password",
+                    "writeOnly": true
                   }
                 },
                 "required": [
@@ -135,16 +792,27 @@
                   "email",
                   "password"
                 ]
+              },
+              "example": {
+                "name": "Conta de teste",
+                "email": "cliente@example.invalid",
+                "password": "{{senha}}"
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Autenticação"
+        ],
+        "operationId": "post_auth_register",
+        "x-perfil": "público",
+        "security": []
       }
     },
     "/auth/login": {
       "post": {
         "summary": "Entrar",
-        "description": "Acesso: público",
+        "description": "Acesso de público.",
         "parameters": [],
         "responses": {
           "200": {
@@ -152,40 +820,45 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Login"
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "Sessão HttpOnly emitida ou expirada",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
           },
           "400": {
-            "description": "Entrada ou transição inválida"
+            "$ref": "#/components/responses/Erro400"
           },
           "401": {
-            "description": "Sessão inválida"
+            "$ref": "#/components/responses/Erro401"
           },
           "403": {
-            "description": "Operação não permitida"
+            "$ref": "#/components/responses/Erro403"
           },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
-          },
-          "409": {
-            "description": "Conflito"
+            "$ref": "#/components/responses/Erro405"
           },
           "413": {
-            "description": "Corpo grande"
+            "$ref": "#/components/responses/Erro413"
           },
           "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro415"
           },
           "429": {
-            "description": "Limite temporário"
+            "$ref": "#/components/responses/Erro429"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "requestBody": {
@@ -199,26 +872,45 @@
                     "type": "string"
                   },
                   "password": {
-                    "type": "string"
+                    "type": "string",
+                    "format": "password",
+                    "writeOnly": true
                   },
                   "access": {
-                    "type": "string"
+                    "type": "string",
+                    "enum": [
+                      "customer",
+                      "merchant",
+                      "applicant",
+                      "store",
+                      "platform_admin"
+                    ]
                   }
                 },
                 "required": [
                   "email",
                   "password"
                 ]
+              },
+              "example": {
+                "email": "{{email}}",
+                "password": "{{senha}}"
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Autenticação"
+        ],
+        "operationId": "post_auth_login",
+        "x-perfil": "público",
+        "security": []
       }
     },
     "/auth/logout": {
       "post": {
         "summary": "Sair",
-        "description": "Acesso: opcional",
+        "description": "Acesso de opcional.",
         "parameters": [],
         "responses": {
           "200": {
@@ -226,37 +918,39 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/OK"
+                }
+              }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "Sessão HttpOnly emitida ou expirada",
+                "schema": {
+                  "type": "string"
                 }
               }
             }
           },
           "400": {
-            "description": "Entrada ou transição inválida"
-          },
-          "401": {
-            "description": "Sessão inválida"
+            "$ref": "#/components/responses/Erro400"
           },
           "403": {
-            "description": "Operação não permitida"
+            "$ref": "#/components/responses/Erro403"
           },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
-          },
-          "409": {
-            "description": "Conflito"
+            "$ref": "#/components/responses/Erro405"
           },
           "413": {
-            "description": "Corpo grande"
+            "$ref": "#/components/responses/Erro413"
           },
           "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro415"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "security": [
@@ -264,13 +958,18 @@
           {
             "session": []
           }
-        ]
+        ],
+        "tags": [
+          "Autenticação"
+        ],
+        "operationId": "post_auth_logout",
+        "x-perfil": "opcional"
       }
     },
     "/auth/me": {
       "get": {
         "summary": "Consultar sessão",
-        "description": "Acesso: opcional",
+        "description": "Acesso de opcional.",
         "parameters": [],
         "responses": {
           "200": {
@@ -278,37 +977,19 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Sessao"
                 }
               }
             }
           },
-          "400": {
-            "description": "Entrada ou transição inválida"
-          },
-          "401": {
-            "description": "Sessão inválida"
-          },
-          "403": {
-            "description": "Operação não permitida"
-          },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
-          },
-          "409": {
-            "description": "Conflito"
-          },
-          "413": {
-            "description": "Corpo grande"
-          },
-          "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro405"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "security": [
@@ -316,13 +997,18 @@
           {
             "session": []
           }
-        ]
+        ],
+        "tags": [
+          "Autenticação"
+        ],
+        "operationId": "get_auth_me",
+        "x-perfil": "opcional"
       }
     },
     "/establishments": {
       "get": {
         "summary": "Consultar lojas",
-        "description": "Acesso: público",
+        "description": "Acesso de público.",
         "parameters": [],
         "responses": {
           "200": {
@@ -332,46 +1018,34 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/Loja"
                   }
                 }
               }
             }
           },
-          "400": {
-            "description": "Entrada ou transição inválida"
-          },
-          "401": {
-            "description": "Sessão inválida"
-          },
-          "403": {
-            "description": "Operação não permitida"
-          },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
-          },
-          "409": {
-            "description": "Conflito"
-          },
-          "413": {
-            "description": "Corpo grande"
-          },
-          "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro405"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
           }
-        }
+        },
+        "tags": [
+          "Catálogo"
+        ],
+        "operationId": "get_establishments",
+        "x-perfil": "público",
+        "security": []
       }
     },
     "/products": {
       "get": {
         "summary": "Consultar catálogo",
-        "description": "Acesso: público",
+        "description": "Acesso de público.",
         "parameters": [
           {
             "in": "query",
@@ -389,46 +1063,37 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/Produto"
                   }
                 }
               }
             }
           },
           "400": {
-            "description": "Entrada ou transição inválida"
-          },
-          "401": {
-            "description": "Sessão inválida"
-          },
-          "403": {
-            "description": "Operação não permitida"
+            "$ref": "#/components/responses/Erro400"
           },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
-          },
-          "409": {
-            "description": "Conflito"
-          },
-          "413": {
-            "description": "Corpo grande"
-          },
-          "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro405"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
           }
-        }
+        },
+        "tags": [
+          "Catálogo"
+        ],
+        "operationId": "get_products",
+        "x-perfil": "público",
+        "security": []
       }
     },
     "/merchant/profile": {
       "get": {
         "summary": "Consultar loja própria",
-        "description": "Acesso: lojista",
+        "description": "Acesso de lojista. Loja vinculada. Atualização parcial.",
         "parameters": [],
         "responses": {
           "200": {
@@ -436,48 +1101,41 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Loja"
                 }
               }
             }
           },
-          "400": {
-            "description": "Entrada ou transição inválida"
-          },
           "401": {
-            "description": "Sessão inválida"
+            "$ref": "#/components/responses/Erro401"
           },
           "403": {
-            "description": "Operação não permitida"
+            "$ref": "#/components/responses/Erro403"
           },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
-          },
-          "409": {
-            "description": "Conflito"
-          },
-          "413": {
-            "description": "Corpo grande"
-          },
-          "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro405"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "security": [
           {
             "session": []
           }
-        ]
+        ],
+        "tags": [
+          "Estabelecimentos"
+        ],
+        "operationId": "get_merchant_profile",
+        "x-perfil": "lojista"
       },
       "patch": {
         "summary": "Atualizar loja própria",
-        "description": "Acesso: lojista",
+        "description": "Acesso de lojista. Loja vinculada. Atualização parcial.",
         "parameters": [],
         "responses": {
           "200": {
@@ -485,37 +1143,34 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Loja"
                 }
               }
             }
           },
           "400": {
-            "description": "Entrada ou transição inválida"
+            "$ref": "#/components/responses/Erro400"
           },
           "401": {
-            "description": "Sessão inválida"
+            "$ref": "#/components/responses/Erro401"
           },
           "403": {
-            "description": "Operação não permitida"
+            "$ref": "#/components/responses/Erro403"
           },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
-          },
-          "409": {
-            "description": "Conflito"
+            "$ref": "#/components/responses/Erro405"
           },
           "413": {
-            "description": "Corpo grande"
+            "$ref": "#/components/responses/Erro413"
           },
           "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro415"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "security": [
@@ -536,21 +1191,26 @@
                   "isOpen": {
                     "type": "boolean"
                   }
-                },
-                "required": [
-                  "description",
-                  "isOpen"
-                ]
+                }
+              },
+              "example": {
+                "isOpen": true,
+                "description": "Cozinha local"
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Estabelecimentos"
+        ],
+        "operationId": "patch_merchant_profile",
+        "x-perfil": "lojista"
       }
     },
     "/merchant/products": {
       "get": {
         "summary": "Consultar itens próprios",
-        "description": "Acesso: lojista",
+        "description": "Acesso de lojista.",
         "parameters": [],
         "responses": {
           "200": {
@@ -560,49 +1220,42 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/Produto"
                   }
                 }
               }
             }
           },
-          "400": {
-            "description": "Entrada ou transição inválida"
-          },
           "401": {
-            "description": "Sessão inválida"
+            "$ref": "#/components/responses/Erro401"
           },
           "403": {
-            "description": "Operação não permitida"
+            "$ref": "#/components/responses/Erro403"
           },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
-          },
-          "409": {
-            "description": "Conflito"
-          },
-          "413": {
-            "description": "Corpo grande"
-          },
-          "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro405"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "security": [
           {
             "session": []
           }
-        ]
+        ],
+        "tags": [
+          "Produtos"
+        ],
+        "operationId": "get_merchant_products",
+        "x-perfil": "lojista"
       },
       "post": {
         "summary": "Criar item",
-        "description": "Acesso: lojista",
+        "description": "Acesso de lojista.",
         "parameters": [],
         "responses": {
           "201": {
@@ -610,37 +1263,34 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Produto"
                 }
               }
             }
           },
           "400": {
-            "description": "Entrada ou transição inválida"
+            "$ref": "#/components/responses/Erro400"
           },
           "401": {
-            "description": "Sessão inválida"
+            "$ref": "#/components/responses/Erro401"
           },
           "403": {
-            "description": "Operação não permitida"
+            "$ref": "#/components/responses/Erro403"
           },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
-          },
-          "409": {
-            "description": "Conflito"
+            "$ref": "#/components/responses/Erro405"
           },
           "413": {
-            "description": "Corpo grande"
+            "$ref": "#/components/responses/Erro413"
           },
           "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro415"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "security": [
@@ -680,16 +1330,27 @@
                   "category",
                   "priceCents"
                 ]
+              },
+              "example": {
+                "name": "Lanche",
+                "description": "Lanche de teste",
+                "category": "Lanches",
+                "priceCents": 2500
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Produtos"
+        ],
+        "operationId": "post_merchant_products",
+        "x-perfil": "lojista"
       }
     },
     "/merchant/products/{id}": {
       "patch": {
         "summary": "Alterar item próprio",
-        "description": "Acesso: lojista",
+        "description": "Acesso de lojista. Operação da loja. Exclusão arquiva sem apagar itens de pedidos.",
         "parameters": [
           {
             "in": "path",
@@ -706,37 +1367,34 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Produto"
                 }
               }
             }
           },
           "400": {
-            "description": "Entrada ou transição inválida"
+            "$ref": "#/components/responses/Erro400"
           },
           "401": {
-            "description": "Sessão inválida"
+            "$ref": "#/components/responses/Erro401"
           },
           "403": {
-            "description": "Operação não permitida"
+            "$ref": "#/components/responses/Erro403"
           },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
-          },
-          "409": {
-            "description": "Conflito"
+            "$ref": "#/components/responses/Erro405"
           },
           "413": {
-            "description": "Corpo grande"
+            "$ref": "#/components/responses/Erro413"
           },
           "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro415"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "security": [
@@ -767,14 +1425,22 @@
                     "type": "boolean"
                   }
                 }
+              },
+              "example": {
+                "available": false
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Produtos"
+        ],
+        "operationId": "patch_merchant_products_id",
+        "x-perfil": "lojista"
       },
       "delete": {
         "summary": "Arquivar item próprio",
-        "description": "Acesso: lojista",
+        "description": "Acesso de lojista. Operação da loja. Exclusão arquiva sem apagar itens de pedidos.",
         "parameters": [
           {
             "in": "path",
@@ -791,50 +1457,52 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/OK"
                 }
               }
             }
           },
           "400": {
-            "description": "Entrada ou transição inválida"
+            "$ref": "#/components/responses/Erro400"
           },
           "401": {
-            "description": "Sessão inválida"
+            "$ref": "#/components/responses/Erro401"
           },
           "403": {
-            "description": "Operação não permitida"
+            "$ref": "#/components/responses/Erro403"
           },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
-          },
-          "409": {
-            "description": "Conflito"
+            "$ref": "#/components/responses/Erro405"
           },
           "413": {
-            "description": "Corpo grande"
+            "$ref": "#/components/responses/Erro413"
           },
           "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro415"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "security": [
           {
             "session": []
           }
-        ]
+        ],
+        "tags": [
+          "Produtos"
+        ],
+        "operationId": "delete_merchant_products_id",
+        "x-perfil": "lojista"
       }
     },
     "/orders": {
       "get": {
         "summary": "Listar pedidos próprios",
-        "description": "Acesso: cliente ou lojista",
+        "description": "Acesso de cliente ou lojista. Uma loja aberta por pedido. Valores recalculados e adicionais únicos. expectedTotalCents opcional exige igualdade.",
         "parameters": [],
         "responses": {
           "200": {
@@ -844,49 +1512,42 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/Pedido"
                   }
                 }
               }
             }
           },
-          "400": {
-            "description": "Entrada ou transição inválida"
-          },
           "401": {
-            "description": "Sessão inválida"
+            "$ref": "#/components/responses/Erro401"
           },
           "403": {
-            "description": "Operação não permitida"
+            "$ref": "#/components/responses/Erro403"
           },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
-          },
-          "409": {
-            "description": "Conflito"
-          },
-          "413": {
-            "description": "Corpo grande"
-          },
-          "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro405"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "security": [
           {
             "session": []
           }
-        ]
+        ],
+        "tags": [
+          "Pedidos"
+        ],
+        "operationId": "get_orders",
+        "x-perfil": "cliente ou lojista"
       },
       "post": {
         "summary": "Comprar de uma loja com at_delivery ou agree_with_establishment",
-        "description": "Acesso: cliente",
+        "description": "Acesso de cliente. Uma loja aberta por pedido. Valores recalculados e adicionais únicos. expectedTotalCents opcional exige igualdade.",
         "parameters": [],
         "responses": {
           "201": {
@@ -894,37 +1555,40 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Pedido"
                 }
               }
             }
           },
           "400": {
-            "description": "Entrada ou transição inválida"
+            "$ref": "#/components/responses/Erro400"
           },
           "401": {
-            "description": "Sessão inválida"
+            "$ref": "#/components/responses/Erro401"
           },
           "403": {
-            "description": "Operação não permitida"
+            "$ref": "#/components/responses/Erro403"
           },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
+            "$ref": "#/components/responses/Erro405"
           },
           "409": {
-            "description": "Conflito"
+            "$ref": "#/components/responses/Erro409"
           },
           "413": {
-            "description": "Corpo grande"
+            "$ref": "#/components/responses/Erro413"
           },
           "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro415"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Erro503"
           }
         },
         "security": [
@@ -1002,7 +1666,9 @@
                           "type": "string"
                         },
                         "quantity": {
-                          "type": "integer"
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20
                         },
                         "note": {
                           "type": "string"
@@ -1032,7 +1698,12 @@
                         "productId",
                         "quantity"
                       ]
-                    }
+                    },
+                    "minItems": 1,
+                    "maxItems": 30
+                  },
+                  "expectedTotalCents": {
+                    "type": "integer"
                   }
                 },
                 "required": [
@@ -1041,16 +1712,39 @@
                   "paymentAgreement",
                   "items"
                 ]
+              },
+              "example": {
+                "establishmentId": "quintal-burger",
+                "address": {
+                  "street": "Rua Exemplo",
+                  "district": "Centro",
+                  "city": "Cidade Teste",
+                  "number": "1",
+                  "postalCode": "60000000",
+                  "label": "Casa"
+                },
+                "paymentAgreement": "at_delivery",
+                "items": [
+                  {
+                    "productId": "quintal-smash",
+                    "quantity": 1
+                  }
+                ]
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Pedidos"
+        ],
+        "operationId": "post_orders",
+        "x-perfil": "cliente"
       }
     },
     "/orders/{id}": {
       "get": {
         "summary": "Detalhar pedido próprio",
-        "description": "Acesso: cliente ou lojista",
+        "description": "Acesso de cliente ou lojista.",
         "parameters": [
           {
             "in": "path",
@@ -1067,50 +1761,43 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Pedido"
                 }
               }
             }
           },
-          "400": {
-            "description": "Entrada ou transição inválida"
-          },
           "401": {
-            "description": "Sessão inválida"
+            "$ref": "#/components/responses/Erro401"
           },
           "403": {
-            "description": "Operação não permitida"
+            "$ref": "#/components/responses/Erro403"
           },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
-          },
-          "409": {
-            "description": "Conflito"
-          },
-          "413": {
-            "description": "Corpo grande"
-          },
-          "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro405"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "security": [
           {
             "session": []
           }
-        ]
+        ],
+        "tags": [
+          "Pedidos"
+        ],
+        "operationId": "get_orders_id",
+        "x-perfil": "cliente ou lojista"
       }
     },
     "/orders/{id}/status": {
       "patch": {
         "summary": "Avançar uma etapa do pedido da loja",
-        "description": "Acesso: lojista",
+        "description": "Acesso de lojista. Recebido → preparo → saída → entregue. Saída encerra análise pendente sem recusa. Contato direto em trânsito.",
         "parameters": [
           {
             "in": "path",
@@ -1127,37 +1814,37 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Pedido"
                 }
               }
             }
           },
           "400": {
-            "description": "Entrada ou transição inválida"
+            "$ref": "#/components/responses/Erro400"
           },
           "401": {
-            "description": "Sessão inválida"
+            "$ref": "#/components/responses/Erro401"
           },
           "403": {
-            "description": "Operação não permitida"
+            "$ref": "#/components/responses/Erro403"
           },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
+            "$ref": "#/components/responses/Erro405"
           },
           "409": {
-            "description": "Conflito"
+            "$ref": "#/components/responses/Erro409"
           },
           "413": {
-            "description": "Corpo grande"
+            "$ref": "#/components/responses/Erro413"
           },
           "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro415"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "security": [
@@ -1173,7 +1860,12 @@
                 "type": "object",
                 "properties": {
                   "status": {
-                    "type": "string"
+                    "type": "string",
+                    "enum": [
+                      "preparing",
+                      "out_for_delivery",
+                      "delivered"
+                    ]
                   },
                   "note": {
                     "type": "string"
@@ -1182,16 +1874,24 @@
                 "required": [
                   "status"
                 ]
+              },
+              "example": {
+                "status": "preparing"
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Pedidos"
+        ],
+        "operationId": "patch_orders_id_status",
+        "x-perfil": "lojista"
       }
     },
     "/orders/{id}/refuse": {
       "patch": {
         "summary": "Recusar pedido recebido da loja",
-        "description": "Acesso: lojista",
+        "description": "Acesso de lojista. Recusa inicial exclusiva da loja em recebido.",
         "parameters": [
           {
             "in": "path",
@@ -1208,50 +1908,55 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Pedido"
                 }
               }
             }
           },
           "400": {
-            "description": "Entrada ou transição inválida"
+            "$ref": "#/components/responses/Erro400"
           },
           "401": {
-            "description": "Sessão inválida"
+            "$ref": "#/components/responses/Erro401"
           },
           "403": {
-            "description": "Operação não permitida"
+            "$ref": "#/components/responses/Erro403"
           },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
+            "$ref": "#/components/responses/Erro405"
           },
           "409": {
-            "description": "Conflito"
+            "$ref": "#/components/responses/Erro409"
           },
           "413": {
-            "description": "Corpo grande"
+            "$ref": "#/components/responses/Erro413"
           },
           "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro415"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "security": [
           {
             "session": []
           }
-        ]
+        ],
+        "tags": [
+          "Pedidos"
+        ],
+        "operationId": "patch_orders_id_refuse",
+        "x-perfil": "lojista"
       }
     },
     "/orders/{id}/cancel": {
       "patch": {
         "summary": "Cancelar pedido próprio recebido",
-        "description": "Acesso: cliente",
+        "description": "Acesso de cliente.",
         "parameters": [
           {
             "in": "path",
@@ -1268,50 +1973,55 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Pedido"
                 }
               }
             }
           },
           "400": {
-            "description": "Entrada ou transição inválida"
+            "$ref": "#/components/responses/Erro400"
           },
           "401": {
-            "description": "Sessão inválida"
+            "$ref": "#/components/responses/Erro401"
           },
           "403": {
-            "description": "Operação não permitida"
+            "$ref": "#/components/responses/Erro403"
           },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
+            "$ref": "#/components/responses/Erro405"
           },
           "409": {
-            "description": "Conflito"
+            "$ref": "#/components/responses/Erro409"
           },
           "413": {
-            "description": "Corpo grande"
+            "$ref": "#/components/responses/Erro413"
           },
           "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro415"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "security": [
           {
             "session": []
           }
-        ]
+        ],
+        "tags": [
+          "Cancelamentos"
+        ],
+        "operationId": "patch_orders_id_cancel",
+        "x-perfil": "cliente"
       }
     },
     "/orders/{id}/cancellation-request": {
       "patch": {
         "summary": "Solicitar cancelamento em preparo",
-        "description": "Acesso: cliente",
+        "description": "Acesso de cliente.",
         "parameters": [
           {
             "in": "path",
@@ -1328,50 +2038,55 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Pedido"
                 }
               }
             }
           },
           "400": {
-            "description": "Entrada ou transição inválida"
+            "$ref": "#/components/responses/Erro400"
           },
           "401": {
-            "description": "Sessão inválida"
+            "$ref": "#/components/responses/Erro401"
           },
           "403": {
-            "description": "Operação não permitida"
+            "$ref": "#/components/responses/Erro403"
           },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
+            "$ref": "#/components/responses/Erro405"
           },
           "409": {
-            "description": "Conflito"
+            "$ref": "#/components/responses/Erro409"
           },
           "413": {
-            "description": "Corpo grande"
+            "$ref": "#/components/responses/Erro413"
           },
           "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro415"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "security": [
           {
             "session": []
           }
-        ]
+        ],
+        "tags": [
+          "Cancelamentos"
+        ],
+        "operationId": "patch_orders_id_cancellation_request",
+        "x-perfil": "cliente"
       }
     },
     "/addresses": {
       "get": {
         "summary": "Listar endereços próprios",
-        "description": "Acesso: cliente",
+        "description": "Acesso de cliente.",
         "parameters": [],
         "responses": {
           "200": {
@@ -1381,49 +2096,42 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/Endereco"
                   }
                 }
               }
             }
           },
-          "400": {
-            "description": "Entrada ou transição inválida"
-          },
           "401": {
-            "description": "Sessão inválida"
+            "$ref": "#/components/responses/Erro401"
           },
           "403": {
-            "description": "Operação não permitida"
+            "$ref": "#/components/responses/Erro403"
           },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
-          },
-          "409": {
-            "description": "Conflito"
-          },
-          "413": {
-            "description": "Corpo grande"
-          },
-          "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro405"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "security": [
           {
             "session": []
           }
-        ]
+        ],
+        "tags": [
+          "Endereços"
+        ],
+        "operationId": "get_addresses",
+        "x-perfil": "cliente"
       },
       "post": {
         "summary": "Salvar endereço",
-        "description": "Acesso: cliente",
+        "description": "Acesso de cliente.",
         "parameters": [],
         "responses": {
           "201": {
@@ -1431,37 +2139,34 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Endereco"
                 }
               }
             }
           },
           "400": {
-            "description": "Entrada ou transição inválida"
+            "$ref": "#/components/responses/Erro400"
           },
           "401": {
-            "description": "Sessão inválida"
+            "$ref": "#/components/responses/Erro401"
           },
           "403": {
-            "description": "Operação não permitida"
+            "$ref": "#/components/responses/Erro403"
           },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
-          },
-          "409": {
-            "description": "Conflito"
+            "$ref": "#/components/responses/Erro405"
           },
           "413": {
-            "description": "Corpo grande"
+            "$ref": "#/components/responses/Erro413"
           },
           "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro415"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "security": [
@@ -1506,16 +2211,29 @@
                   "district",
                   "city"
                 ]
+              },
+              "example": {
+                "street": "Rua Exemplo",
+                "district": "Centro",
+                "city": "Cidade Teste",
+                "number": "1",
+                "postalCode": "60000000",
+                "label": "Casa"
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Endereços"
+        ],
+        "operationId": "post_addresses",
+        "x-perfil": "cliente"
       }
     },
     "/addresses/{id}": {
       "patch": {
         "summary": "Atualizar endereço próprio completo",
-        "description": "Acesso: cliente",
+        "description": "Acesso de cliente.",
         "parameters": [
           {
             "in": "path",
@@ -1532,37 +2250,34 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Endereco"
                 }
               }
             }
           },
           "400": {
-            "description": "Entrada ou transição inválida"
+            "$ref": "#/components/responses/Erro400"
           },
           "401": {
-            "description": "Sessão inválida"
+            "$ref": "#/components/responses/Erro401"
           },
           "403": {
-            "description": "Operação não permitida"
+            "$ref": "#/components/responses/Erro403"
           },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
-          },
-          "409": {
-            "description": "Conflito"
+            "$ref": "#/components/responses/Erro405"
           },
           "413": {
-            "description": "Corpo grande"
+            "$ref": "#/components/responses/Erro413"
           },
           "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro415"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "security": [
@@ -1607,14 +2322,27 @@
                   "district",
                   "city"
                 ]
+              },
+              "example": {
+                "street": "Rua Exemplo",
+                "district": "Centro",
+                "city": "Cidade Teste",
+                "number": "1",
+                "postalCode": "60000000",
+                "label": "Casa"
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Endereços"
+        ],
+        "operationId": "patch_addresses_id",
+        "x-perfil": "cliente"
       },
       "delete": {
         "summary": "Remover endereço próprio sem alterar pedidos",
-        "description": "Acesso: cliente",
+        "description": "Acesso de cliente.",
         "parameters": [
           {
             "in": "path",
@@ -1631,44 +2359,46 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/OK"
                 }
               }
             }
           },
           "400": {
-            "description": "Entrada ou transição inválida"
+            "$ref": "#/components/responses/Erro400"
           },
           "401": {
-            "description": "Sessão inválida"
+            "$ref": "#/components/responses/Erro401"
           },
           "403": {
-            "description": "Operação não permitida"
+            "$ref": "#/components/responses/Erro403"
           },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
-          },
-          "409": {
-            "description": "Conflito"
+            "$ref": "#/components/responses/Erro405"
           },
           "413": {
-            "description": "Corpo grande"
+            "$ref": "#/components/responses/Erro413"
           },
           "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro415"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "security": [
           {
             "session": []
           }
-        ]
+        ],
+        "tags": [
+          "Endereços"
+        ],
+        "operationId": "delete_addresses_id",
+        "x-perfil": "cliente"
       }
     },
     "/admin/accounts": {
@@ -1681,10 +2411,41 @@
         ],
         "responses": {
           "201": {
-            "description": "Sucesso"
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OK"
+                }
+              }
+            }
           },
-          "default": {
-            "description": "Erro JSON em error"
+          "400": {
+            "$ref": "#/components/responses/Erro400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Erro401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Erro403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Erro404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Erro405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Erro409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Erro413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Erro415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "requestBody": {
@@ -1701,7 +2462,9 @@
                     "type": "string"
                   },
                   "password": {
-                    "type": "string"
+                    "type": "string",
+                    "format": "password",
+                    "writeOnly": true
                   }
                 },
                 "required": [
@@ -1709,10 +2472,21 @@
                   "email",
                   "password"
                 ]
+              },
+              "example": {
+                "name": "Conta de teste",
+                "email": "admin@example.invalid",
+                "password": "{{senha}}"
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Administração"
+        ],
+        "operationId": "post_admin_accounts",
+        "description": "Acesso de principal.",
+        "x-perfil": "principal"
       }
     },
     "/applications": {
@@ -1721,10 +2495,38 @@
         "security": [],
         "responses": {
           "201": {
-            "description": "Sucesso"
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envio"
+                }
+              }
+            }
           },
-          "default": {
-            "description": "Erro JSON em error"
+          "400": {
+            "$ref": "#/components/responses/Erro400"
+          },
+          "403": {
+            "$ref": "#/components/responses/Erro403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Erro404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Erro405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Erro409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Erro413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Erro415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "requestBody": {
@@ -1771,7 +2573,9 @@
                     "type": "string"
                   },
                   "password": {
-                    "type": "string"
+                    "type": "string",
+                    "format": "password",
+                    "writeOnly": true
                   }
                 },
                 "required": [
@@ -1788,10 +2592,30 @@
                   "zip",
                   "password"
                 ]
+              },
+              "example": {
+                "name": "Conta de teste",
+                "email": "loja@example.invalid",
+                "password": "{{senha}}",
+                "store": "Loja Exemplo",
+                "document": "{{documentoTeste}}",
+                "phone": "85900000000",
+                "street": "Rua A",
+                "number": "1",
+                "district": "Centro",
+                "city": "Cidade Teste",
+                "state": "CE",
+                "zip": "60000000"
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Estabelecimentos"
+        ],
+        "operationId": "post_applications",
+        "description": "Acesso de público. Documento numérico com dígitos válidos. Edição com revisão atual, correção de rejeitada reenvia. Histórico do titular sem identidade do revisor.",
+        "x-perfil": "público"
       },
       "get": {
         "summary": "Solicitação e histórico do solicitante ou lojista",
@@ -1802,12 +2626,40 @@
         ],
         "responses": {
           "200": {
-            "description": "Lista do titular, vazia para lojas legadas. Cada item contém applicant, revision, submitted, status, dados cadastrais sem senha e history sem identidade administrativa."
+            "description": "Lista do titular, vazia para lojas legadas. Cada item contém applicant, revision, submitted, status, dados cadastrais sem senha e history sem identidade administrativa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Solicitacao"
+                  }
+                }
+              }
+            }
           },
-          "default": {
-            "description": "Erro JSON em error"
+          "401": {
+            "$ref": "#/components/responses/Erro401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Erro403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Erro404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Erro405"
+          },
+          "500": {
+            "$ref": "#/components/responses/Erro500"
           }
-        }
+        },
+        "tags": [
+          "Estabelecimentos"
+        ],
+        "operationId": "get_applications",
+        "description": "Acesso de solicitante ou lojista. Documento numérico com dígitos válidos. Edição com revisão atual, correção de rejeitada reenvia. Histórico do titular sem identidade do revisor.",
+        "x-perfil": "solicitante ou lojista"
       },
       "patch": {
         "summary": "Editar ou reenviar como titular",
@@ -1818,10 +2670,41 @@
         ],
         "responses": {
           "200": {
-            "description": "Sucesso"
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envio"
+                }
+              }
+            }
           },
-          "default": {
-            "description": "Erro JSON em error"
+          "400": {
+            "$ref": "#/components/responses/Erro400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Erro401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Erro403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Erro404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Erro405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Erro409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Erro413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Erro415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "requestBody": {
@@ -1885,10 +2768,30 @@
                   "zip",
                   "revision"
                 ]
+              },
+              "example": {
+                "name": "Conta de teste",
+                "email": "loja@example.invalid",
+                "store": "Loja Exemplo",
+                "document": "{{documentoTeste}}",
+                "phone": "85900000000",
+                "street": "Rua A",
+                "number": "1",
+                "district": "Centro",
+                "city": "Cidade Teste",
+                "state": "CE",
+                "zip": "60000000",
+                "revision": 1
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Estabelecimentos"
+        ],
+        "operationId": "patch_applications",
+        "description": "Acesso de solicitante. Documento numérico com dígitos válidos. Edição com revisão atual, correção de rejeitada reenvia. Histórico do titular sem identidade do revisor.",
+        "x-perfil": "solicitante"
       }
     },
     "/admin/applications": {
@@ -1901,12 +2804,40 @@
         ],
         "responses": {
           "200": {
-            "description": "Solicitações com histórico de decisões, revision, decided, status, reason, reviewer e reviewerId."
+            "description": "Solicitações com histórico de decisões, revision, decided, status, reason, reviewer e reviewerId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Solicitacao"
+                  }
+                }
+              }
+            }
           },
-          "default": {
-            "description": "Erro JSON em error"
+          "401": {
+            "$ref": "#/components/responses/Erro401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Erro403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Erro404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Erro405"
+          },
+          "500": {
+            "$ref": "#/components/responses/Erro500"
           }
-        }
+        },
+        "tags": [
+          "Administração"
+        ],
+        "operationId": "get_admin_applications",
+        "description": "Acesso de administrador. Decisão para a revisão pendente. Rejeição exige motivo. Aprovação cria loja fechada e revoga sessões anteriores.",
+        "x-perfil": "administrador"
       },
       "post": {
         "summary": "Decidir como administrador, approved ou rejected (exige reason na rejeição)",
@@ -1917,10 +2848,41 @@
         ],
         "responses": {
           "200": {
-            "description": "Retorna status e notification created. Revisão desatualizada ou decisão repetida retorna 409. Entrega externa assíncrona."
+            "description": "Retorna status e notification created. Revisão desatualizada ou decisão repetida retorna 409. Entrega externa assíncrona.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Decisao"
+                }
+              }
+            }
           },
-          "default": {
-            "description": "Erro JSON em error"
+          "400": {
+            "$ref": "#/components/responses/Erro400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Erro401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Erro403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Erro404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Erro405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Erro409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Erro413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Erro415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "requestBody": {
@@ -1937,7 +2899,11 @@
                     "type": "integer"
                   },
                   "status": {
-                    "type": "string"
+                    "type": "string",
+                    "enum": [
+                      "approved",
+                      "rejected"
+                    ]
                   },
                   "reason": {
                     "type": "string"
@@ -1948,10 +2914,22 @@
                   "revision",
                   "status"
                 ]
+              },
+              "example": {
+                "applicant": "{{solicitante}}",
+                "revision": 1,
+                "status": "rejected",
+                "reason": "Confira o endereço."
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Administração"
+        ],
+        "operationId": "post_admin_applications",
+        "description": "Acesso de administrador. Decisão para a revisão pendente. Rejeição exige motivo. Aprovação cria loja fechada e revoga sessões anteriores.",
+        "x-perfil": "administrador"
       }
     },
     "/notifications": {
@@ -1964,12 +2942,40 @@
         ],
         "responses": {
           "200": {
-            "description": "Lista com decision, type, content, created e read_at."
+            "description": "Lista com decision, type, content, created e read_at.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Aviso"
+                  }
+                }
+              }
+            }
           },
-          "default": {
-            "description": "Erro JSON em error"
+          "401": {
+            "$ref": "#/components/responses/Erro401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Erro403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Erro404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Erro405"
+          },
+          "500": {
+            "$ref": "#/components/responses/Erro500"
           }
-        }
+        },
+        "tags": [
+          "Notificações"
+        ],
+        "operationId": "get_notifications",
+        "description": "Acesso de solicitante ou lojista.",
+        "x-perfil": "solicitante ou lojista"
       },
       "patch": {
         "summary": "Marcar notificação própria como lida",
@@ -1980,10 +2986,38 @@
         ],
         "responses": {
           "200": {
-            "description": "Sucesso"
+            "description": "Sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OK"
+                }
+              }
+            }
           },
-          "default": {
-            "description": "Erro JSON em error"
+          "400": {
+            "$ref": "#/components/responses/Erro400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Erro401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Erro403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Erro404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Erro405"
+          },
+          "413": {
+            "$ref": "#/components/responses/Erro413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Erro415"
+          },
+          "500": {
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "requestBody": {
@@ -2000,10 +3034,19 @@
                 "required": [
                   "decision"
                 ]
+              },
+              "example": {
+                "decision": 1
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Notificações"
+        ],
+        "operationId": "patch_notifications",
+        "description": "Acesso de solicitante ou lojista.",
+        "x-perfil": "solicitante ou lojista"
       }
     },
     "/auth/recovery": {
@@ -2012,10 +3055,38 @@
         "security": [],
         "responses": {
           "202": {
-            "description": "Mensagem genérica. Limites por endereço e IP, 429 ao exceder."
+            "description": "Mensagem genérica. Limites por endereço e IP, 429 ao exceder.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mensagem"
+                }
+              }
+            }
           },
-          "default": {
-            "description": "Erro JSON em error"
+          "400": {
+            "$ref": "#/components/responses/Erro400"
+          },
+          "403": {
+            "$ref": "#/components/responses/Erro403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Erro404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Erro405"
+          },
+          "413": {
+            "$ref": "#/components/responses/Erro413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Erro415"
+          },
+          "429": {
+            "$ref": "#/components/responses/Erro429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "requestBody": {
@@ -2032,10 +3103,19 @@
                 "required": [
                   "email"
                 ]
+              },
+              "example": {
+                "email": "cliente@example.invalid"
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Recuperação de senha"
+        ],
+        "operationId": "post_auth_recovery",
+        "description": "Acesso de público.",
+        "x-perfil": "público"
       }
     },
     "/auth/reset": {
@@ -2044,10 +3124,38 @@
         "security": [],
         "responses": {
           "200": {
-            "description": "Senha de pelo menos oito caracteres. Link inválido, consumido ou vencido retorna 400. Limitação por token e IP retorna 429."
+            "description": "Senha de pelo menos oito caracteres. Link inválido, consumido ou vencido retorna 400. Limitação por token e IP retorna 429.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OK"
+                }
+              }
+            }
           },
-          "default": {
-            "description": "Erro JSON em error"
+          "400": {
+            "$ref": "#/components/responses/Erro400"
+          },
+          "403": {
+            "$ref": "#/components/responses/Erro403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Erro404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Erro405"
+          },
+          "413": {
+            "$ref": "#/components/responses/Erro413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Erro415"
+          },
+          "429": {
+            "$ref": "#/components/responses/Erro429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "requestBody": {
@@ -2058,26 +3166,39 @@
                 "type": "object",
                 "properties": {
                   "token": {
-                    "type": "string"
+                    "type": "string",
+                    "writeOnly": true
                   },
                   "password": {
-                    "type": "string"
+                    "type": "string",
+                    "format": "password",
+                    "writeOnly": true
                   }
                 },
                 "required": [
                   "token",
                   "password"
                 ]
+              },
+              "example": {
+                "token": "{{tokenLocal}}",
+                "password": "{{novaSenha}}"
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Recuperação de senha"
+        ],
+        "operationId": "post_auth_reset",
+        "description": "Acesso de público.",
+        "x-perfil": "público"
       }
     },
     "/orders/{id}/cancellation-decision": {
       "patch": {
         "summary": "Analisar solicitação pendente em preparo",
-        "description": "Acesso: lojista",
+        "description": "Acesso de lojista. Envie cancellationRequestId como requestId. Em preparo, accept cancela e reject mantém o preparo e admite nova solicitação. Conflito retorna 409.",
         "parameters": [
           {
             "in": "path",
@@ -2094,37 +3215,37 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Pedido"
                 }
               }
             }
           },
           "400": {
-            "description": "Entrada ou transição inválida"
+            "$ref": "#/components/responses/Erro400"
           },
           "401": {
-            "description": "Sessão inválida"
+            "$ref": "#/components/responses/Erro401"
           },
           "403": {
-            "description": "Operação não permitida"
+            "$ref": "#/components/responses/Erro403"
           },
           "404": {
-            "description": "Recurso indisponível"
+            "$ref": "#/components/responses/Erro404"
           },
           "405": {
-            "description": "Método não permitido"
+            "$ref": "#/components/responses/Erro405"
           },
           "409": {
-            "description": "Conflito"
+            "$ref": "#/components/responses/Erro409"
           },
           "413": {
-            "description": "Corpo grande"
+            "$ref": "#/components/responses/Erro413"
           },
           "415": {
-            "description": "Esperado JSON"
+            "$ref": "#/components/responses/Erro415"
           },
           "500": {
-            "description": "Falha interna"
+            "$ref": "#/components/responses/Erro500"
           }
         },
         "security": [
@@ -2154,10 +3275,19 @@
                     ]
                   }
                 }
+              },
+              "example": {
+                "requestId": "{{solicitacao}}",
+                "decision": "accept"
               }
             }
           }
-        }
+        },
+        "tags": [
+          "Cancelamentos"
+        ],
+        "operationId": "patch_orders_id_cancellation_decision",
+        "x-perfil": "lojista"
       }
     }
   }

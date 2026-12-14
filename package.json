@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "docs": "node scripts/docs.mjs",
     "api": "node api/server.mjs",
     "test": "node --test",
     "dev:full": "node scripts/dev.mjs",
