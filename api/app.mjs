@@ -37,6 +37,7 @@ const routes = {
   'orders/:id/status': { PATCH: [merchant, orders] },
   'orders/:id/refuse': { PATCH: [merchant, orders] },
   'orders/:id/cancel': { PATCH: [customer, orders] },
+  'orders/:id/cancellation-decision': { PATCH: [merchant, orders] },
   'orders/:id/cancellation-request': { PATCH: [customer, orders] },
 };
 

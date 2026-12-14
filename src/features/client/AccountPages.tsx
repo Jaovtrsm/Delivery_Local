@@ -150,7 +150,7 @@ export function FavoritesPage() {
 
 export function NotificationsPage() {
   const { state, markNotificationRead } = useClient();
-  const notices = state.orders.map((order) => ({ id: order.id + '-' + order.statusUpdatedAt, orderId: order.id, title: 'Atualização do pedido ' + order.displayId, text: order.establishmentName + ': ' + orderStatus(order.status) + '.', date: order.statusUpdatedAt }));
+  const notices = state.orders.map((order) => ({ id: order.id + '-' + order.statusUpdatedAt, orderId: order.id, title: 'Atualização do pedido ' + order.displayId, text: order.establishmentName + ': ' + (order.events.at(-1)?.note || orderStatus(order.status) + '.'), date: order.statusUpdatedAt }));
   function openNotice(id: string) { markNotificationRead(id); }
   return <Container className="page-shell"><PageTitle eyebrow="Acompanhe novidades" title="Fique por dentro"><p>Atualizações recentes dos seus pedidos.</p></PageTitle><div className="notice-list">{notices.length ? notices.map((notice) => <Card className={state.readNotificationIds.includes(notice.id) ? 'notice-card is-read' : 'notice-card'} key={notice.id}><span className="eyebrow">{formatDate(notice.date)}</span><h2>{notice.title}</h2><p>{notice.text}</p><Link to={'/pedidos/' + notice.orderId} onClick={() => openNotice(notice.id)}>Ver pedido <Icon name="arrow" size={16} /></Link></Card>) : <EmptyState title="Sem notificações por enquanto" description="As atualizações dos seus pedidos aparecerão aqui. O Pertô não envia notificações externas." />}</div></Container>;
 }

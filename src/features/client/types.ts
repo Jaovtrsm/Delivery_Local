@@ -96,6 +96,7 @@ export type ClientOrder = {
   statusUpdatedAt: string;
   events: OrderEvent[];
   cancellationRequestAt?: string;
+  cancellationRequestId?: string;
   simulation: boolean;
 }
 

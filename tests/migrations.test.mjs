@@ -1,4 +1,4 @@
-import { auditOrders, sessions, addressBook } from '../api/database/versions.mjs';
+import { auditOrders, sessions, addressBook, principal, applications, notifications, recovery } from '../api/database/versions.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
@@ -47,7 +47,7 @@ test('Fase 1 com WAL: backup consistente, recusa comprovada, ambiguidade e reexe
     copy.close();
   }
   verify(db);
-  assert.deepEqual(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map(r => r.version), [1,2,3,4,5,6,7,8]);
+  assert.deepEqual(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map(r => r.version), [1,2,3,4,5,6,7,8,9]);
   const migrated = snapshot(db);
   assert.deepEqual(migrated.map(rows => rows.length), original.map(rows => rows.length));
   assert.equal(migrated[3].find(o => o.id === 'refused').status, 'refused');
@@ -90,7 +90,7 @@ test('escritor ativo impede migração e backup', async t => {
   }
 });
 
-test('V4 para V8 preserva sessão, endereço e dados anteriores sem inventar decisões', async t => {
+test('V4 para V9 preserva sessão, endereço e dados anteriores sem inventar decisões', async t => {
   const { db, file } = fixture(t);
   db.exec('PRAGMA foreign_keys=OFF');
   auditOrders(db);
@@ -111,4 +111,24 @@ test('V4 para V8 preserva sessão, endereço e dados anteriores sem inventar dec
   assert.equal(db.prepare('SELECT count(*) n FROM decisions').get().n,0);
   assert.equal(db.prepare('PRAGMA foreign_keys').get().foreign_keys,1);
   assert.equal(await migrate(db,file),undefined);
+});
+
+test('V8 com solicitação pendente em WAL preserva eventos, índice e backup na V9', async t => {
+  const { db, file } = fixture(t);
+  db.exec('PRAGMA foreign_keys=OFF');
+  for (const version of [auditOrders,sessions,addressBook,principal,applications,notifications,recovery]) version(db);
+  db.exec(`CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);
+    INSERT INTO schema_migrations VALUES(1,'t'),(2,'t'),(3,'t'),(4,'t'),(5,'t'),(6,'t'),(7,'t'),(8,'t');
+    UPDATE orders SET status='preparing', cancellation_request_at='t3' WHERE id='unknown';
+    INSERT INTO order_events VALUES('evt','unknown','preparing','t3','Cliente','','preparing','c','cancellation_requested');`);
+  const original = snapshot(db);
+  const copy = new DatabaseSync(await migrate(db,file),{readOnly:true});
+  try {
+    verify(copy);
+    assert.deepEqual(snapshot(copy),original);
+    assert.deepEqual(snapshot(db),original);
+    assert.equal(db.prepare('SELECT max(version) v FROM schema_migrations').get().v,9);
+    assert.ok(db.prepare("SELECT 1 FROM sqlite_schema WHERE name='idx_events_order_time'").get());
+    verify(db);
+  } finally { copy.close(); }
 });

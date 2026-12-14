@@ -4,10 +4,18 @@ import { db, rows } from '../database/connection.mjs';
 import { clean, fail as orderError, send } from '../http.mjs';
 
 function orderById(id){const o=db.prepare('SELECT o.*,e.name AS establishment_name,u.name AS customer_name FROM orders o JOIN establishments e ON e.id=o.establishment_id JOIN users u ON u.id=o.customer_id WHERE o.id=?').get(id);if(!o)return null;
-  const result={id:o.id,displayId:o.display_id,establishmentId:o.establishment_id,establishmentName:o.establishment_name,customerName:o.customer_name,address:JSON.parse(o.address_json),paymentAgreement:o.payment_agreement,deliveryFeeCents:o.delivery_fee_cents,subtotalCents:o.subtotal_cents,totalCents:o.total_cents,status:o.status,createdAt:o.created_at,statusUpdatedAt:o.updated_at,cancellationRequestAt:o.cancellation_request_at||undefined,simulation:false,
+  const result={id:o.id,displayId:o.display_id,establishmentId:o.establishment_id,establishmentName:o.establishment_name,customerName:o.customer_name,address:JSON.parse(o.address_json),paymentAgreement:o.payment_agreement,deliveryFeeCents:o.delivery_fee_cents,subtotalCents:o.subtotal_cents,totalCents:o.total_cents,status:o.status,createdAt:o.created_at,statusUpdatedAt:o.updated_at,cancellationRequestAt:o.status === 'preparing' && o.cancellation_request_at || undefined,simulation:false,
     items:rows('SELECT * FROM order_items WHERE order_id=?',id).map(i=>({id:i.id,productId:i.product_id,name:i.product_name,description:'',artwork:'regional',unitPriceCents:i.unit_price_cents,quantity:i.quantity,addOns:JSON.parse(i.add_ons_json),note:i.note})),
     events:rows('SELECT * FROM order_events WHERE order_id=? ORDER BY occurred_at, rowid',id).map(e=>({status:e.status,previousStatus:e.previous_status,eventType:e.event_type,occurredAt:e.occurred_at,responsible:e.responsible,note:e.note||undefined}))};
+  if (result.cancellationRequestAt) result.cancellationRequestId = pendingId(o);
   return result;
+}
+
+function pendingId(order) {
+  // Legado sem evento tipado mantém a data original como identificador.
+  return db.prepare(`SELECT id FROM order_events WHERE order_id=? AND occurred_at=?
+    AND event_type='cancellation_requested' ORDER BY rowid DESC LIMIT 1`)
+    .get(order.id, order.cancellation_request_at)?.id ?? order.cancellation_request_at;
 }
 function listOrders(u){let ids;if(u.role==='merchant')ids=rows('SELECT id FROM orders WHERE establishment_id=? ORDER BY created_at DESC',u.establishmentId);else if(u.role==='customer')ids=rows('SELECT id FROM orders WHERE customer_id=? ORDER BY created_at DESC',u.sub);else return [];return ids.map(x=>orderById(x.id));}
 
@@ -120,6 +128,24 @@ function updateOrder(user, session, id, action, body) {
     recordEvent(id, 'preparing', time, user, 'Solicitação de cancelamento enviada para avaliação.', order.status, 'cancellation_requested');
     return id;
   }
+  if (action === 'cancellation-decision') {
+    if (!['accept','reject'].includes(body.decision) || typeof body.requestId !== 'string' || !body.requestId) {
+      orderError(400, 'Informe a solicitação e uma decisão válida.');
+    }
+    if (order.status !== 'preparing' || !order.cancellation_request_at || body.requestId !== pendingId(order)) {
+      orderError(409, 'Esta solicitação não está mais em análise. Atualize a lista.');
+    }
+    const accepted = body.decision === 'accept';
+    status = accepted ? 'cancelled' : 'preparing';
+    const result = db.prepare(`UPDATE orders SET status=?, updated_at=?, cancellation_request_at=NULL
+      WHERE id=? AND status='preparing' AND cancellation_request_at=?`)
+      .run(status, time, id, order.cancellation_request_at);
+    if (!result.changes) orderError(409, 'Solicitação já atualizada.');
+    recordEvent(id, status, time, user,
+      accepted ? 'A loja aceitou o cancelamento.' : 'A loja recusou o cancelamento. O preparo continua.',
+      order.status, accepted ? 'cancellation_accepted' : 'cancellation_rejected');
+    return id;
+  }
   if (action === 'status') {
     status = body?.status;
     if (!status || nextStatus[order.status] !== status) {
@@ -131,7 +157,12 @@ function updateOrder(user, session, id, action, body) {
     status = action === 'refuse' ? 'refused' : 'cancelled';
     note = action === 'refuse' ? 'Pedido recusado pelo estabelecimento.' : 'Pedido cancelado pelo cliente.';
   }
-  const result = db.prepare('UPDATE orders SET status=?, updated_at=? WHERE id=? AND status=?')
+  if (order.status === 'preparing' && order.cancellation_request_at) {
+    recordEvent(id, order.status, time, user,
+      'Análise encerrada com a saída para entrega. Trate o cancelamento diretamente com a loja.',
+      order.status, 'cancellation_closed');
+  }
+  const result = db.prepare('UPDATE orders SET status=?, updated_at=?, cancellation_request_at=NULL WHERE id=? AND status=?')
     .run(status, time, id, order.status);
   if (!result.changes) orderError(409, 'O pedido já foi atualizado.');
   recordEvent(id, status, time, user, note, order.status, action === 'status' ? 'status_changed' : status);

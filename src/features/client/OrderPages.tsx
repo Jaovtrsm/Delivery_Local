@@ -12,7 +12,7 @@ import { formatBRL, formatDate } from './formatters';
 import { PageTitle } from './components/PageTitle';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { FoodArtwork } from './components/FoodArtwork';
-import { StatusTimeline, getStatusLabel } from './components/StatusTimeline';
+import { OrderHistory, StatusTimeline, getStatusLabel } from './components/StatusTimeline';
 import type { ClientOrder } from './types';
 
 export function CartPage() {
@@ -29,7 +29,7 @@ export function CartPage() {
           <div className="cart-list">{state.cartItems.map((item) => <Card className="cart-item" key={item.id}>
             <FoodArtwork kind={item.artwork} label={'Ilustração demonstrativa de ' + item.name} />
             <div className="cart-item__info"><h2>{item.name}</h2>{item.addOns.map((addon) => <p key={addon.id}>+ {addon.name}</p>)}{item.note && <p>Observação: {item.note}</p>}<strong>{formatBRL((item.unitPriceCents + item.addOns.reduce((sum, addon) => sum + addon.priceCents, 0)) * item.quantity)}</strong></div>
-            <div className="cart-item__controls"><div className="quantity-stepper"><button aria-label={'Diminuir ' + item.name} onClick={() => updateCartQuantity(item.id, -1)}>−</button><span>{item.quantity}</span><button aria-label={'Aumentar ' + item.name} onClick={() => updateCartQuantity(item.id, 1)}>+</button></div><div className="cart-item__actions"><Link to={'/produtos/' + item.productId + '?item=' + item.id}>Personalizar</Link><button className="text-button" onClick={() => removeCartItem(item.id)}>Remover</button></div></div>
+            <div className="cart-item__controls"><div className="quantity-stepper"><button aria-label={'Diminuir ' + item.name} onClick={() => updateCartQuantity(item.id, -1)}>−</button><span>{item.quantity}</span><button disabled={item.quantity >= 20} aria-label={'Aumentar ' + item.name} onClick={() => updateCartQuantity(item.id, 1)}>+</button></div><div className="cart-item__actions"><Link to={'/produtos/' + item.productId + '?item=' + item.id}>Personalizar</Link><button className="text-button" onClick={() => removeCartItem(item.id)}>Remover</button></div></div>
           </Card>)}</div>
           <Link className="button button--secondary add-more-button" to={'/estabelecimentos/' + cartEstablishment.id}>Adicionar mais itens</Link>
         </div>
@@ -113,7 +113,7 @@ export function OrderTrackingPage() {
     }
   }
   const order = state.orders.find((item) => item.id === orderId);
-  if (!order) return <Container className="page-shell"><EmptyState title="Pedido não encontrado" description="Este pedido não aparece no histórico salvo neste navegador." action={<Link to="/pedidos">Ver meus pedidos</Link>} /></Container>;
+  if (!order) return <Container className="page-shell"><EmptyState title="Pedido não encontrado" description="Confira sua conta e a conexão para consultar este pedido." action={<Link to="/pedidos">Ver meus pedidos</Link>} /></Container>;
   const store = findEstablishment(order.establishmentId);
 
   return (
@@ -122,11 +122,13 @@ export function OrderTrackingPage() {
       <PageTitle eyebrow={order.establishmentName} title="Seu pedido, de pertinho"><p>Pedido {order.displayId} · {formatDate(order.createdAt)}</p></PageTitle>
       <div className="tracking-layout">
         <div className="tracking-main">
-          <Card className="tracking-card"><span className="eyebrow">Status do pedido</span><h2 className="tracking-current">{getStatusLabel(order.status)}</h2><p className="tracking-updated">Atualizado em {formatDate(order.statusUpdatedAt)}</p>{store && order.status !== 'delivered' && order.status !== 'cancelled' && order.status !== 'refused' && <div className="eta-notice eta-notice--compact"><Icon name="clock" /><div><span className="eyebrow">Previsão demonstrativa</span><strong>{store.deliveryMin}–{store.deliveryMax} min</strong></div></div>}<StatusTimeline order={order} /><p className="demo-disclaimer">O andamento é atualizado periodicamente.</p></Card>
+          <Card className="tracking-card"><span className="eyebrow">Status do pedido</span><h2 className="tracking-current">{getStatusLabel(order.status)}</h2><p className="tracking-updated">Atualizado em {formatDate(order.statusUpdatedAt)}</p>{store && order.status !== 'delivered' && order.status !== 'cancelled' && order.status !== 'refused' && <div className="eta-notice eta-notice--compact"><Icon name="clock" /><div><span className="eyebrow">Previsão demonstrativa</span><strong>{store.deliveryMin}–{store.deliveryMax} min</strong></div></div>}<StatusTimeline order={order} /><OrderHistory order={order} /><p className="demo-disclaimer">O andamento é atualizado periodicamente.</p></Card>
           {changeError && <p role="alert">{changeError}</p>}
           {order.status === 'received' && <Card className="cancel-box"><h2>Precisa cancelar?</h2><p>Enquanto recebido, você pode cancelar o pedido.</p><Button variant="quiet" onClick={() => setDialog(true)}>Cancelar pedido</Button></Card>}
-          {order.status === 'preparing' && <Card className="cancel-box"><h2>Solicitação de cancelamento</h2>{order.cancellationRequestAt ? <p role="status">Solicitação registrada e aguardando avaliação do estabelecimento. O resultado não é automático.</p> : <><p>O estabelecimento avaliará a solicitação. O pedido não será cancelado automaticamente.</p><Button variant="secondary" onClick={() => void changeOrder(() => requestPreparationCancellation(order.id))}>Solicitar avaliação</Button></>}</Card>}
-          {order.status === 'out_for_delivery' && <p className="cancel-guidance">O pedido saiu para entrega. Não há cancelamento automático; procure o estabelecimento para tentar um acordo.</p>}
+          {order.status === 'preparing' && <Card className="cancel-box"><h2>Solicitação de cancelamento</h2>{order.events.at(-1)?.eventType === 'cancellation_rejected' &&
+            <p role="status">A loja recusou o cancelamento. Seu pedido continua em preparação.</p>}
+          {order.cancellationRequestAt ? <p role="status">Solicitação registrada e aguardando avaliação do estabelecimento. O resultado não é automático.</p> : <><p>O estabelecimento avaliará a solicitação. O pedido não será cancelado automaticamente.</p><Button variant="secondary" onClick={() => void changeOrder(() => requestPreparationCancellation(order.id))}>Solicitar avaliação</Button></>}</Card>}
+          {order.status === 'out_for_delivery' && <p className="cancel-guidance">O pedido saiu para entrega. Para negociar um cancelamento, fale diretamente com o estabelecimento.</p>}
           {order.status === 'delivered' && <Link className="button button--secondary review-cta" to={'/avaliar/' + order.id}>Avaliar pedido <Icon name="star" /></Link>}
         </div>
         <aside className="tracking-aside"><Card className="order-summary-card"><span className="eyebrow">Seu pedido</span><h2>{order.establishmentName}</h2><p className="order-summary-card__id">{order.displayId}</p><div className="order-summary-card__items">{order.items.map((item) => <div className="checkout-line" key={item.id}><span>{item.quantity} × {item.name}</span><strong>{formatBRL((item.unitPriceCents + item.addOns.reduce((sum, addon) => sum + addon.priceCents, 0)) * item.quantity)}</strong></div>)}</div><div className="summary-row"><span>Entrega</span><strong>{formatBRL(order.deliveryFeeCents)}</strong></div><div className="summary-row summary-total"><span>Total</span><strong>{formatBRL(order.totalCents)}</strong></div><span className="eyebrow order-summary-card__address-label">Entregar em</span><p>{order.address.street}, {order.address.number} · {order.address.district}, {order.address.city}</p><div className="payment-note-small">{order.paymentAgreement === 'agree_with_establishment' ? 'Pagamento a combinar com o estabelecimento.' : 'Pagamento no ato da entrega.'}</div></Card></aside>

@@ -36,15 +36,33 @@
               }
             }
           },
-          "400": { "description": "Entrada ou transição inválida" },
-          "401": { "description": "Sessão inválida" },
-          "403": { "description": "Operação não permitida" },
-          "404": { "description": "Recurso indisponível" },
-          "405": { "description": "Método não permitido" },
-          "409": { "description": "Conflito" },
-          "413": { "description": "Corpo grande" },
-          "415": { "description": "Esperado JSON" },
-          "500": { "description": "Falha interna" }
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
         }
       }
     },
@@ -64,15 +82,33 @@
               }
             }
           },
-          "400": { "description": "Entrada ou transição inválida" },
-          "401": { "description": "Sessão inválida" },
-          "403": { "description": "Operação não permitida" },
-          "404": { "description": "Recurso indisponível" },
-          "405": { "description": "Método não permitido" },
-          "409": { "description": "Conflito" },
-          "413": { "description": "Corpo grande" },
-          "415": { "description": "Esperado JSON" },
-          "500": { "description": "Falha interna" }
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
         },
         "requestBody": {
           "required": true,
@@ -121,16 +157,36 @@
               }
             }
           },
-          "400": { "description": "Entrada ou transição inválida" },
-          "401": { "description": "Sessão inválida" },
-          "403": { "description": "Operação não permitida" },
-          "404": { "description": "Recurso indisponível" },
-          "405": { "description": "Método não permitido" },
-          "409": { "description": "Conflito" },
-          "413": { "description": "Corpo grande" },
-          "415": { "description": "Esperado JSON" },
-          "429": { "description": "Limite temporário" },
-          "500": { "description": "Falha interna" }
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "429": {
+            "description": "Limite temporário"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
         },
         "requestBody": {
           "required": true,
@@ -175,15 +231,33 @@
               }
             }
           },
-          "400": { "description": "Entrada ou transição inválida" },
-          "401": { "description": "Sessão inválida" },
-          "403": { "description": "Operação não permitida" },
-          "404": { "description": "Recurso indisponível" },
-          "405": { "description": "Método não permitido" },
-          "409": { "description": "Conflito" },
-          "413": { "description": "Corpo grande" },
-          "415": { "description": "Esperado JSON" },
-          "500": { "description": "Falha interna" }
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
         },
         "security": [
           {},
@@ -264,15 +338,33 @@
               }
             }
           },
-          "400": { "description": "Entrada ou transição inválida" },
-          "401": { "description": "Sessão inválida" },
-          "403": { "description": "Operação não permitida" },
-          "404": { "description": "Recurso indisponível" },
-          "405": { "description": "Método não permitido" },
-          "409": { "description": "Conflito" },
-          "413": { "description": "Corpo grande" },
-          "415": { "description": "Esperado JSON" },
-          "500": { "description": "Falha interna" }
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
         }
       }
     },
@@ -303,15 +395,33 @@
               }
             }
           },
-          "400": { "description": "Entrada ou transição inválida" },
-          "401": { "description": "Sessão inválida" },
-          "403": { "description": "Operação não permitida" },
-          "404": { "description": "Recurso indisponível" },
-          "405": { "description": "Método não permitido" },
-          "409": { "description": "Conflito" },
-          "413": { "description": "Corpo grande" },
-          "415": { "description": "Esperado JSON" },
-          "500": { "description": "Falha interna" }
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
         }
       }
     },
@@ -331,15 +441,33 @@
               }
             }
           },
-          "400": { "description": "Entrada ou transição inválida" },
-          "401": { "description": "Sessão inválida" },
-          "403": { "description": "Operação não permitida" },
-          "404": { "description": "Recurso indisponível" },
-          "405": { "description": "Método não permitido" },
-          "409": { "description": "Conflito" },
-          "413": { "description": "Corpo grande" },
-          "415": { "description": "Esperado JSON" },
-          "500": { "description": "Falha interna" }
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
         },
         "security": [
           {
@@ -362,15 +490,33 @@
               }
             }
           },
-          "400": { "description": "Entrada ou transição inválida" },
-          "401": { "description": "Sessão inválida" },
-          "403": { "description": "Operação não permitida" },
-          "404": { "description": "Recurso indisponível" },
-          "405": { "description": "Método não permitido" },
-          "409": { "description": "Conflito" },
-          "413": { "description": "Corpo grande" },
-          "415": { "description": "Esperado JSON" },
-          "500": { "description": "Falha interna" }
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
         },
         "security": [
           {
@@ -420,15 +566,33 @@
               }
             }
           },
-          "400": { "description": "Entrada ou transição inválida" },
-          "401": { "description": "Sessão inválida" },
-          "403": { "description": "Operação não permitida" },
-          "404": { "description": "Recurso indisponível" },
-          "405": { "description": "Método não permitido" },
-          "409": { "description": "Conflito" },
-          "413": { "description": "Corpo grande" },
-          "415": { "description": "Esperado JSON" },
-          "500": { "description": "Falha interna" }
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
         },
         "security": [
           {
@@ -451,15 +615,33 @@
               }
             }
           },
-          "400": { "description": "Entrada ou transição inválida" },
-          "401": { "description": "Sessão inválida" },
-          "403": { "description": "Operação não permitida" },
-          "404": { "description": "Recurso indisponível" },
-          "405": { "description": "Método não permitido" },
-          "409": { "description": "Conflito" },
-          "413": { "description": "Corpo grande" },
-          "415": { "description": "Esperado JSON" },
-          "500": { "description": "Falha interna" }
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
         },
         "security": [
           {
@@ -529,15 +711,33 @@
               }
             }
           },
-          "400": { "description": "Entrada ou transição inválida" },
-          "401": { "description": "Sessão inválida" },
-          "403": { "description": "Operação não permitida" },
-          "404": { "description": "Recurso indisponível" },
-          "405": { "description": "Método não permitido" },
-          "409": { "description": "Conflito" },
-          "413": { "description": "Corpo grande" },
-          "415": { "description": "Esperado JSON" },
-          "500": { "description": "Falha interna" }
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
         },
         "security": [
           {
@@ -596,15 +796,33 @@
               }
             }
           },
-          "400": { "description": "Entrada ou transição inválida" },
-          "401": { "description": "Sessão inválida" },
-          "403": { "description": "Operação não permitida" },
-          "404": { "description": "Recurso indisponível" },
-          "405": { "description": "Método não permitido" },
-          "409": { "description": "Conflito" },
-          "413": { "description": "Corpo grande" },
-          "415": { "description": "Esperado JSON" },
-          "500": { "description": "Falha interna" }
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
         },
         "security": [
           {
@@ -632,15 +850,33 @@
               }
             }
           },
-          "400": { "description": "Entrada ou transição inválida" },
-          "401": { "description": "Sessão inválida" },
-          "403": { "description": "Operação não permitida" },
-          "404": { "description": "Recurso indisponível" },
-          "405": { "description": "Método não permitido" },
-          "409": { "description": "Conflito" },
-          "413": { "description": "Corpo grande" },
-          "415": { "description": "Esperado JSON" },
-          "500": { "description": "Falha interna" }
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
         },
         "security": [
           {
@@ -663,15 +899,33 @@
               }
             }
           },
-          "400": { "description": "Entrada ou transição inválida" },
-          "401": { "description": "Sessão inválida" },
-          "403": { "description": "Operação não permitida" },
-          "404": { "description": "Recurso indisponível" },
-          "405": { "description": "Método não permitido" },
-          "409": { "description": "Conflito" },
-          "413": { "description": "Corpo grande" },
-          "415": { "description": "Esperado JSON" },
-          "500": { "description": "Falha interna" }
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
         },
         "security": [
           {
@@ -818,15 +1072,33 @@
               }
             }
           },
-          "400": { "description": "Entrada ou transição inválida" },
-          "401": { "description": "Sessão inválida" },
-          "403": { "description": "Operação não permitida" },
-          "404": { "description": "Recurso indisponível" },
-          "405": { "description": "Método não permitido" },
-          "409": { "description": "Conflito" },
-          "413": { "description": "Corpo grande" },
-          "415": { "description": "Esperado JSON" },
-          "500": { "description": "Falha interna" }
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
         },
         "security": [
           {
@@ -860,15 +1132,33 @@
               }
             }
           },
-          "400": { "description": "Entrada ou transição inválida" },
-          "401": { "description": "Sessão inválida" },
-          "403": { "description": "Operação não permitida" },
-          "404": { "description": "Recurso indisponível" },
-          "405": { "description": "Método não permitido" },
-          "409": { "description": "Conflito" },
-          "413": { "description": "Corpo grande" },
-          "415": { "description": "Esperado JSON" },
-          "500": { "description": "Falha interna" }
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
         },
         "security": [
           {
@@ -923,15 +1213,33 @@
               }
             }
           },
-          "400": { "description": "Entrada ou transição inválida" },
-          "401": { "description": "Sessão inválida" },
-          "403": { "description": "Operação não permitida" },
-          "404": { "description": "Recurso indisponível" },
-          "405": { "description": "Método não permitido" },
-          "409": { "description": "Conflito" },
-          "413": { "description": "Corpo grande" },
-          "415": { "description": "Esperado JSON" },
-          "500": { "description": "Falha interna" }
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
         },
         "security": [
           {
@@ -965,15 +1273,33 @@
               }
             }
           },
-          "400": { "description": "Entrada ou transição inválida" },
-          "401": { "description": "Sessão inválida" },
-          "403": { "description": "Operação não permitida" },
-          "404": { "description": "Recurso indisponível" },
-          "405": { "description": "Método não permitido" },
-          "409": { "description": "Conflito" },
-          "413": { "description": "Corpo grande" },
-          "415": { "description": "Esperado JSON" },
-          "500": { "description": "Falha interna" }
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
         },
         "security": [
           {
@@ -1007,15 +1333,33 @@
               }
             }
           },
-          "400": { "description": "Entrada ou transição inválida" },
-          "401": { "description": "Sessão inválida" },
-          "403": { "description": "Operação não permitida" },
-          "404": { "description": "Recurso indisponível" },
-          "405": { "description": "Método não permitido" },
-          "409": { "description": "Conflito" },
-          "413": { "description": "Corpo grande" },
-          "415": { "description": "Esperado JSON" },
-          "500": { "description": "Falha interna" }
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
         },
         "security": [
           {
@@ -1043,15 +1387,33 @@
               }
             }
           },
-          "400": { "description": "Entrada ou transição inválida" },
-          "401": { "description": "Sessão inválida" },
-          "403": { "description": "Operação não permitida" },
-          "404": { "description": "Recurso indisponível" },
-          "405": { "description": "Método não permitido" },
-          "409": { "description": "Conflito" },
-          "413": { "description": "Corpo grande" },
-          "415": { "description": "Esperado JSON" },
-          "500": { "description": "Falha interna" }
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
         },
         "security": [
           {
@@ -1074,15 +1436,33 @@
               }
             }
           },
-          "400": { "description": "Entrada ou transição inválida" },
-          "401": { "description": "Sessão inválida" },
-          "403": { "description": "Operação não permitida" },
-          "404": { "description": "Recurso indisponível" },
-          "405": { "description": "Método não permitido" },
-          "409": { "description": "Conflito" },
-          "413": { "description": "Corpo grande" },
-          "415": { "description": "Esperado JSON" },
-          "500": { "description": "Falha interna" }
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
         },
         "security": [
           {
@@ -1157,15 +1537,33 @@
               }
             }
           },
-          "400": { "description": "Entrada ou transição inválida" },
-          "401": { "description": "Sessão inválida" },
-          "403": { "description": "Operação não permitida" },
-          "404": { "description": "Recurso indisponível" },
-          "405": { "description": "Método não permitido" },
-          "409": { "description": "Conflito" },
-          "413": { "description": "Corpo grande" },
-          "415": { "description": "Esperado JSON" },
-          "500": { "description": "Falha interna" }
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
         },
         "security": [
           {
@@ -1238,15 +1636,33 @@
               }
             }
           },
-          "400": { "description": "Entrada ou transição inválida" },
-          "401": { "description": "Sessão inválida" },
-          "403": { "description": "Operação não permitida" },
-          "404": { "description": "Recurso indisponível" },
-          "405": { "description": "Método não permitido" },
-          "409": { "description": "Conflito" },
-          "413": { "description": "Corpo grande" },
-          "415": { "description": "Esperado JSON" },
-          "500": { "description": "Falha interna" }
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
         },
         "security": [
           {
@@ -1652,6 +2068,92 @@
                   "token",
                   "password"
                 ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{id}/cancellation-decision": {
+      "patch": {
+        "summary": "Analisar solicitação pendente em preparo",
+        "description": "Acesso: lojista",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pedido atualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "requestId",
+                  "decision"
+                ],
+                "properties": {
+                  "requestId": {
+                    "type": "string"
+                  },
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "accept",
+                      "reject"
+                    ]
+                  }
+                }
               }
             }
           }

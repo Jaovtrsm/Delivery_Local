@@ -144,3 +144,16 @@ export function recovery(db) {
     WHEN OLD.email IS NOT NEW.email OR OLD.password_hash IS NOT NEW.password_hash OR OLD.role IS NOT NEW.role
     BEGIN DELETE FROM password_resets WHERE account=OLD.id; END;`);
 }
+
+// V9 mantém os eventos originais, inclusive os sem autor ou status anterior.
+export function cancellationReview(db) {
+  rebuild(db, 'order_events', `
+    CREATE TABLE next_order_events (
+      id TEXT PRIMARY KEY, order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+      status TEXT NOT NULL, occurred_at TEXT NOT NULL, responsible TEXT NOT NULL, note TEXT NOT NULL DEFAULT '',
+      previous_status TEXT, actor_id TEXT REFERENCES users(id),
+      event_type TEXT NOT NULL DEFAULT 'legacy' CHECK(event_type IN (
+        'legacy','created','status_changed','cancellation_requested','cancelled','refused',
+        'cancellation_accepted','cancellation_rejected','cancellation_closed'))
+    )`, 'id,order_id,status,occurred_at,responsible,note,previous_status,actor_id,event_type');
+}

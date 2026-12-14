@@ -27,7 +27,7 @@ export function StatusTimeline({ order }: { order: ClientOrder }) {
         <span className="status-cancelled__icon" aria-hidden="true">×</span>
         <div>
           <strong>Pedido cancelado</strong>
-          <p>O pedido foi cancelado antes do início do preparo.</p>
+          <p>{order.events.at(-1)?.note || 'O pedido foi encerrado.'}</p>
         </div>
       </div>
     );
@@ -55,3 +55,14 @@ export function StatusTimeline({ order }: { order: ClientOrder }) {
   );
 }
 
+export function OrderHistory({ order }: { order: ClientOrder }) {
+  return <details className="merchant-history">
+    <summary>Histórico do pedido</summary>
+    <ol>{order.events.map((event, index) => <li key={index}>
+      <strong>{event.previousStatus && event.previousStatus !== event.status &&
+        getStatusLabel(event.previousStatus) + ' → '}{getStatusLabel(event.status) || event.status}</strong>
+      <p>{formatDate(event.occurredAt)} · {event.responsible || 'Responsável não registrado'}</p>
+      {event.note && <p>{event.note}</p>}
+    </li>)}</ol>
+  </details>;
+}

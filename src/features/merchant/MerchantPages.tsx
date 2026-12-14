@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
+import { OrderHistory } from '../client/components/StatusTimeline';
 import { ConfirmDialog } from '../client/components/ConfirmDialog';
 import { Card } from '../../components/ui/Card';
 import { Container } from '../../components/ui/Container';
@@ -44,20 +45,31 @@ const nextStatus:Record<string,string>={received:'preparing',preparing:'out_for_
 function OrderList({ orders, onChanged }: { orders: ClientOrder[]; onChanged: (v: ClientOrder[]) => void }) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [refusing, setRefusing] = useState<ClientOrder | null>(null);
 
   async function advance(order: ClientOrder, status: string) {
     setBusy(order.id);
     setRefusing(null);
     setError('');
+    setSuccess('');
+    const decision = status === 'accept' || status === 'reject';
+    const refuse = status === 'refused';
+    const action = decision ? 'cancellation-decision' : refuse ? 'refuse' : 'status';
     try {
-      const refuse = status === 'refused';
-      await apiRequest('/orders/' + order.id + (refuse ? '/refuse' : '/status'), {
-        method: 'PATCH', body: JSON.stringify(refuse ? {} : { status }),
+      await apiRequest('/orders/' + order.id + '/' + action, {
+        method: 'PATCH',
+        body: JSON.stringify(decision ? { requestId: order.cancellationRequestId, decision: status }
+          : refuse ? {} : { status }),
       });
-      onChanged(await apiRequest<ClientOrder[]>('/orders'));
+      setSuccess('Pedido ' + order.displayId + ' atualizado.');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Não foi possível atualizar o pedido.');
+    }
+    try {
+      onChanged(await apiRequest<ClientOrder[]>('/orders'));
+    } catch {
+      setError('Não foi possível consultar o resultado. Atualize a lista antes de tentar novamente.');
     } finally {
       setBusy('');
     }
@@ -68,7 +80,15 @@ function OrderList({ orders, onChanged }: { orders: ClientOrder[]; onChanged: (v
       description={'O pedido ' + refusing.displayId + ' será encerrado e o cliente verá a recusa.'}
       confirmLabel="Recusar pedido" cancelLabel="Voltar" destructive
       onConfirm={() => void advance(refusing, 'refused')} onCancel={() => setRefusing(null)} />}
-    {error&&<p className="inline-alert">{error}</p>}{orders.map(o=><Card className="merchant-order-card" key={o.id}><div className="merchant-order-card__top"><div><span className="eyebrow">{o.displayId} · {formatDate(o.createdAt)}</span><h3>{o.customerName||'Cliente'}</h3></div><span className={'merchant-status merchant-status--'+o.status}>{statusName[o.status]}</span></div><div className="merchant-order-details"><div><strong>Itens</strong>{o.items.map(i=><p key={i.id}>{i.quantity} × {i.name}</p>)}</div><div><strong>Entrega</strong><p>{o.address.street}, {o.address.number} · {o.address.district}, {o.address.city}</p><strong>Pagamento</strong><p>{o.paymentAgreement==='agree_with_establishment'?'A combinar com o estabelecimento':'No ato da entrega'}</p></div><div><strong>Total</strong><p>{formatBRL(o.totalCents)}</p></div></div><details className="merchant-history"><summary>Histórico do pedido</summary>{o.events.map((ev,i)=><p key={i}>{statusName[ev.status]} · {formatDate(ev.occurredAt)} · {ev.responsible}</p>)}</details>
+    {success && <p className="inline-success" role="status">{success}</p>}
+    {error && <p className="inline-alert" role="alert">{error}</p>}
+    {orders.map(o=><Card className="merchant-order-card" key={o.id}><div className="merchant-order-card__top"><div><span className="eyebrow">{o.displayId} · {formatDate(o.createdAt)}</span><h3>{o.customerName||'Cliente'}</h3></div><span className={'merchant-status merchant-status--'+o.status}>{statusName[o.status]}</span></div><div className="merchant-order-details"><div><strong>Itens</strong>{o.items.map(i=><p key={i.id}>{i.quantity} × {i.name} {i.addOns.map(a => ' + ' + a.name)} {i.note && ' · ' + i.note}</p>)}</div><div><strong>Entrega</strong><p>{o.address.street}, {o.address.number} · {o.address.district}, {o.address.city} {o.address.complement} {o.address.postalCode}</p><strong>Pagamento</strong><p>{o.paymentAgreement==='agree_with_establishment'?'A combinar com o estabelecimento':'No ato da entrega'}</p></div><div><strong>Total</strong><p>{formatBRL(o.totalCents)}</p></div></div><OrderHistory order={o} />
+    {o.status === 'preparing' && o.cancellationRequestId && <section className="cancel-box">
+      <h3>Cancelamento solicitado</h3>
+      <p>Aceitar encerra o pedido. Recusar mantém o preparo. Se sair para entrega, a negociação passa a ser direta.</p>
+      <Button disabled={!!busy} onClick={() => void advance(o, 'accept')}>Aceitar cancelamento</Button>
+      <Button variant="secondary" disabled={!!busy} onClick={() => void advance(o, 'reject')}>Recusar cancelamento</Button>
+    </section>}
     {nextStatus[o.status] && <Button onClick={() => void advance(o, nextStatus[o.status])} disabled={!!busy}>
       {busy === o.id ? 'Salvando…' : 'Avançar para ' + statusName[nextStatus[o.status]]}
     </Button>}
@@ -78,7 +98,7 @@ function OrderList({ orders, onChanged }: { orders: ClientOrder[]; onChanged: (v
   </Card>)}</div>;
 }
 
-export function MerchantOrders(){const[orders,setOrders]=useState<ClientOrder[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('');useEffect(()=>{apiRequest<ClientOrder[]>('/orders').then(setOrders).catch(e=>setError(e.message)).finally(()=>setLoading(false));},[]);const[filter,setFilter]=useState('all');const filtered=filter==='all'?orders:orders.filter(o=>o.status===filter);return <><div className="merchant-page-title"><span className="eyebrow">OPERAÇÃO</span><h1>Pedidos</h1><p>Consulte seus pedidos e atualize o andamento para manter o cliente informado.</p></div><div className="merchant-filters"><label>Filtrar por etapa<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Todos</option>{Object.entries(statusName).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label><button onClick={()=>{setLoading(true);apiRequest<ClientOrder[]>('/orders').then(setOrders).catch(e=>setError(e.message)).finally(()=>setLoading(false));}}>Atualizar lista</button></div>{error&&<p className="inline-alert">{error}</p>}{loading?<p>Carregando pedidos…</p>:filtered.length?<OrderList orders={filtered} onChanged={setOrders}/>:<EmptyState title="Nenhum pedido nesta etapa" description="Os pedidos que chegarem à sua loja serão listados aqui."/>}</>}
+export function MerchantOrders(){const[orders,setOrders]=useState<ClientOrder[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('');useEffect(()=>{apiRequest<ClientOrder[]>('/orders').then(setOrders).catch(e=>setError(e.message)).finally(()=>setLoading(false));},[]);const[filter,setFilter]=useState('all');const filtered=filter==='all'?orders:orders.filter(o=>o.status===filter);return <><div className="merchant-page-title"><span className="eyebrow">OPERAÇÃO</span><h1>Pedidos</h1><p>Consulte seus pedidos e atualize o andamento para manter o cliente informado.</p></div><div className="merchant-filters"><label>Filtrar por etapa<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Todos</option>{Object.entries(statusName).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label><button onClick={()=>{setError('');setLoading(true);apiRequest<ClientOrder[]>('/orders').then(setOrders).catch(e=>setError(e.message)).finally(()=>setLoading(false));}}>Atualizar lista</button></div>{error&&<p className="inline-alert">{error}</p>}{loading?<p>Carregando pedidos…</p>:filtered.length?<OrderList orders={filtered} onChanged={setOrders}/>:<EmptyState title="Nenhum pedido nesta etapa" description="Os pedidos que chegarem à sua loja serão listados aqui."/>}</>}
 
 type ProductDraft={name:string;description:string;category:string;price:string;available:boolean};const blankProduct:ProductDraft={name:'',description:'',category:'Pratos da casa',price:'',available:true};
 export function MerchantProducts(){const[products,setProducts]=useState<Product[]>([]),[draft,setDraft]=useState<ProductDraft>(blankProduct),[editing,setEditing]=useState<string|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[busy,setBusy]=useState(false);async function load(){setLoading(true);try{setProducts(await apiRequest<Product[]>('/merchant/products'));setError('')}catch(e){setError(e instanceof Error?e.message:'Não foi possível carregar os produtos.')}finally{setLoading(false)}}useEffect(()=>{void load()},[]);function startEdit(p:Product){setEditing(p.id);setDraft({name:p.name,description:p.description,category:p.category,price:(p.priceCents/100).toFixed(2).replace('.',','),available:p.available});window.scrollTo({top:0,behavior:'smooth'});}async function save(e:FormEvent){e.preventDefault();setBusy(true);setError('');const cents=Math.round(Number(draft.price.replace(',','.'))*100);try{const body={name:draft.name,description:draft.description,category:draft.category,priceCents:cents,available:draft.available};if(editing)await apiRequest('/merchant/products/'+editing,{method:'PATCH',body:JSON.stringify(body)});else await apiRequest('/merchant/products',{method:'POST',body:JSON.stringify({...body,artwork:'regional'})});setDraft(blankProduct);setEditing(null);await load();}catch(err){setError(err instanceof Error?err.message:'Não foi possível salvar o produto.')}finally{setBusy(false)}}async function remove(p:Product){if(!window.confirm(`Remover ${p.name} do catálogo?`))return;try{await apiRequest('/merchant/products/'+p.id,{method:'DELETE'});await load()}catch(e){setError(e instanceof Error?e.message:'Não foi possível remover o produto.')}}return <><div className="merchant-page-title"><span className="eyebrow">CARDÁPIO</span><h1>Produtos</h1><p>Cadastre, edite, pause ou remova itens do seu catálogo.</p></div><Card className="merchant-product-editor"><h2>{editing?'Editar produto':'Adicionar produto'}</h2><form className="merchant-form merchant-product-form" onSubmit={save}><Input label="Nome" value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})} required maxLength={100}/><Input label="Preço (R$)" type="text" inputMode="decimal" value={draft.price} onChange={e=>setDraft({...draft,price:e.target.value})} required pattern="[0-9]+([,.][0-9]{1,2})?"/><label className="field"><span className="field__label">Categoria</span><input className="input" value={draft.category} onChange={e=>setDraft({...draft,category:e.target.value})} required maxLength={50}/></label><label className="field merchant-wide"><span className="field__label">Descrição</span><textarea className="input textarea" value={draft.description} onChange={e=>setDraft({...draft,description:e.target.value})} required maxLength={500}/></label><label className="merchant-check"><input type="checkbox" checked={draft.available} onChange={e=>setDraft({...draft,available:e.target.checked})}/> Disponível para pedidos</label><div className="merchant-form-actions"><Button type="submit" disabled={busy}>{busy?'Salvando…':editing?'Salvar alterações':'Adicionar produto'}</Button>{editing&&<Button type="button" variant="secondary" onClick={()=>{setEditing(null);setDraft(blankProduct)}}>Cancelar edição</Button>}</div></form>{error&&<p className="inline-alert" role="alert">{error}</p>}</Card><section className="merchant-section-heading"><div><span className="eyebrow">CATÁLOGO DA LOJA</span><h2>Seus produtos</h2></div><span>{products.length} item(ns)</span></section>{loading?<p>Carregando catálogo…</p>:products.length?<div className="merchant-product-list">{products.map(p=><Card className="merchant-product-card" key={p.id}><div><span className={'merchant-status '+(p.available?'merchant-status--available':'merchant-status--off')}>{p.available?'Disponível':'Pausado'}</span><h3>{p.name}</h3><p>{p.description}</p><small>{p.category}</small></div><strong>{formatBRL(p.priceCents)}</strong><div className="merchant-product-actions"><button onClick={()=>startEdit(p)}>Editar</button><button onClick={()=>void apiRequest('/merchant/products/'+p.id,{method:'PATCH',body:JSON.stringify({available:!p.available})}).then(load).catch(e=>setError(e.message))}>{p.available?'Pausar':'Ativar'}</button><button className="danger-link" onClick={()=>void remove(p)}>Remover</button></div></Card>)}</div>:<EmptyState title="Seu catálogo está vazio" description="Use o formulário acima para adicionar o primeiro produto."/>}</>}

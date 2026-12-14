@@ -234,3 +234,94 @@ for (const mode of ['development', 'production']) {
     }
   });
 }
+
+const decide = (id, requestId, decision, code = 200, cookie = merchant) =>
+  patch(id, 'cancellation-decision', cookie, code, { requestId, decision });
+
+async function pending() {
+  const { id } = await create();
+  await advance(id, 'preparing');
+  return patch(id, 'cancellation-request', customer);
+}
+
+test('RF16 recusa mantém preparo, reenvio tem identidade própria e aceite persiste', async () => {
+  const { id, cancellationRequestId: first } = await pending();
+  assert.ok(first);
+  await decide(id, first, 'accept', 401, '');
+  await decide(id, first, 'accept', 403, customer);
+  await decide(id, first, 'accept', 404, secondShop);
+  await decide(id, first, 'talvez', 400);
+  await decide(id, undefined, 'accept', 400);
+  const rejected = await decide(id, first, 'reject');
+  assert.equal(rejected.status, 'preparing');
+  assert.equal(rejected.cancellationRequestAt, undefined);
+  assert.equal(rejected.events.at(-1).eventType, 'cancellation_rejected');
+  const again = await patch(id, 'cancellation-request', customer);
+  assert.notEqual(again.cancellationRequestId, first);
+  await decide(id, first, 'accept', 409);
+  const result = await decide(id, again.cancellationRequestId, 'accept');
+  assert.equal(result.status, 'cancelled');
+  assert.equal(result.events.at(-1).eventType, 'cancellation_accepted');
+  assert.equal(result.events.at(-1).previousStatus, 'preparing');
+  await advance(id, 'out_for_delivery', 400);
+  const copy = await launch('test', db);
+  try {
+    assert.deepEqual((await copy.request('GET','orders/'+id,200,customer)).data,result);
+  } finally { await copy.close(); }
+});
+
+test('RF16 saída sem decisão encerra análise sem registrar recusa', async () => {
+  const { id, cancellationRequestId } = await pending();
+  const result = await advance(id,'out_for_delivery');
+  assert.equal(result.cancellationRequestAt,undefined);
+  assert.deepEqual(result.events.slice(-2).map(e=>e.eventType),['cancellation_closed','status_changed']);
+  await decide(id,cancellationRequestId,'accept',409);
+  await advance(id,'delivered');
+  await decide(id,cancellationRequestId,'reject',409);
+});
+
+test('RF16 rollback, disputa entre análises e saída em paralelo', async () => {
+  for (const rival of ['reject','dispatch']) {
+    const { id, cancellationRequestId: key } = await pending();
+    const original = await get('orders/'+id);
+    db.exec("CREATE TRIGGER fail_review BEFORE INSERT ON order_events BEGIN SELECT RAISE(ABORT,'teste'); END");
+    try {
+      for (const choice of ['accept','reject']) await decide(id,key,choice,500);
+      await advance(id,'out_for_delivery',500);
+      assert.deepEqual(await get('orders/'+id),original);
+    } finally { db.exec('DROP TRIGGER fail_review'); }
+    const race = await Promise.all([
+      decide(id,key,'accept',[200,409]),
+      rival === 'reject' ? decide(id,key,'reject',[200,409]) : advance(id,'out_for_delivery',[200,400]),
+    ]);
+    const result = await get('orders/'+id);
+    assert.equal(race.filter(r=>r.events).length,1);
+    assert.equal(result.events.filter(e=>/^cancellation_(accepted|rejected|closed)$/.test(e.eventType)).length,1);
+    assert.equal(result.cancellationRequestAt,undefined);
+    assert.deepEqual(result,race.find(r=>r.events));
+  }
+});
+
+test('RF15 matriz completa de avanços e terminais', async () => {
+  const flow = ['received','preparing','out_for_delivery','delivered'];
+  const states = [...flow,'refused','cancelled'];
+  for (const state of states) {
+    const { id } = await create();
+    if (state === 'refused') await patch(id,'refuse',merchant);
+    else if (state === 'cancelled') await patch(id,'cancel',customer);
+    else for (const step of flow.slice(1,flow.indexOf(state)+1)) await advance(id,step);
+    const next = flow.includes(state) ? flow[flow.indexOf(state)+1] : undefined;
+    const before = await get('orders/'+id);
+    for (const target of states) if (target !== next) await advance(id,target,400);
+    assert.deepEqual(await get('orders/'+id),before);
+    if (next) assert.equal((await advance(id,next)).status,next);
+  }
+});
+
+test('RF05 adicionais desconhecidos, repetidos ou malformados e loja fechada', async () => {
+  for (const addOns of [[{id:'ausente'}],[{id:'extra-cheddar'},{id:'extra-cheddar'}],{}])
+    await create({...orderBody,items:[{...orderBody.items[0],addOns}]},400);
+  await request('PATCH','merchant/profile',200,merchant,{isOpen:false});
+  try { await create(orderBody,400); }
+  finally { await request('PATCH','merchant/profile',200,merchant,{isOpen:true}); }
+});
