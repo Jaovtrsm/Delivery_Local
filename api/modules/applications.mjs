@@ -1,4 +1,4 @@
-import { deliver } from './mail.mjs';
+import { deliver, mailbox } from './mail.mjs';
 import { randomUUID } from 'node:crypto';
 import { db, rows } from '../database/connection.mjs';
 import { fail, send } from '../http.mjs';
@@ -27,6 +27,7 @@ function documentNumber(value) {
 
 function validate(body) {
   const { email } = credentials({ email: body.email, password: '' }, false);
+  if (!mailbox(email)) fail(400,'E-mail inválido.');
   const phone = text(body.phone, 25).replace(/[ ()-]/g, '');
   const address = {};
   for (const key of ['street','number','district','city','state','zip']) address[key] = text(body[key]);

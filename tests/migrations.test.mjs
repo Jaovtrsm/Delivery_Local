@@ -1,3 +1,4 @@
+import { auditOrders, sessions, addressBook } from '../api/database/versions.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
@@ -46,7 +47,7 @@ test('Fase 1 com WAL: backup consistente, recusa comprovada, ambiguidade e reexe
     copy.close();
   }
   verify(db);
-  assert.deepEqual(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map(r => r.version), [1,2,3,4,5,6,7]);
+  assert.deepEqual(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map(r => r.version), [1,2,3,4,5,6,7,8]);
   const migrated = snapshot(db);
   assert.deepEqual(migrated.map(rows => rows.length), original.map(rows => rows.length));
   assert.equal(migrated[3].find(o => o.id === 'refused').status, 'refused');
@@ -87,4 +88,27 @@ test('escritor ativo impede migração e backup', async t => {
   } finally {
     writer.close();
   }
+});
+
+test('V4 para V8 preserva sessão, endereço e dados anteriores sem inventar decisões', async t => {
+  const { db, file } = fixture(t);
+  db.exec('PRAGMA foreign_keys=OFF');
+  auditOrders(db);
+  sessions(db);
+  addressBook(db);
+  db.exec(`CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);
+    INSERT INTO schema_migrations VALUES(1,'t'),(2,'t'),(3,'t'),(4,'t');
+    INSERT INTO sessions VALUES('s','c',hex(randomblob(32)),1,2,NULL);
+    INSERT INTO customer_addresses VALUES('a','c','{}');`);
+  const original = snapshot(db);
+  const backup = await migrate(db,file);
+  assert.ok(backup);
+  verify(db);
+  for (const account of original[0]) account.principal = 0;
+  assert.deepEqual(snapshot(db),original);
+  assert.equal(db.prepare('SELECT revoked_at FROM sessions').get().revoked_at,null);
+  assert.equal(db.prepare('SELECT customer_id FROM customer_addresses').get().customer_id,'c');
+  assert.equal(db.prepare('SELECT count(*) n FROM decisions').get().n,0);
+  assert.equal(db.prepare('PRAGMA foreign_keys').get().foreign_keys,1);
+  assert.equal(await migrate(db,file),undefined);
 });

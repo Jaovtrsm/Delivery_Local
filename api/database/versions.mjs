@@ -133,3 +133,14 @@ export function notifications(db) {
       CHECK(result IN ('pending','disabled','failed','captured','accepted'))
   );`);
 }
+
+export function recovery(db) {
+  db.exec(`CREATE TABLE password_resets(
+    account TEXT PRIMARY KEY NOT NULL REFERENCES users(id),
+    token_hash TEXT NOT NULL UNIQUE CHECK(length(token_hash)=64), expires INTEGER NOT NULL
+  );
+  CREATE INDEX reset_expiry ON password_resets(expires);
+  CREATE TRIGGER invalidate_reset AFTER UPDATE OF email,password_hash,role ON users
+    WHEN OLD.email IS NOT NEW.email OR OLD.password_hash IS NOT NEW.password_hash OR OLD.role IS NOT NEW.role
+    BEGIN DELETE FROM password_resets WHERE account=OLD.id; END;`);
+}

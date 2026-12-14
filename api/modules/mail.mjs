@@ -1,11 +1,26 @@
 import { db } from '../database/connection.mjs';
 import { environment } from '../config.mjs';
 
+export function mailbox(value) {
+  return typeof value === 'string' && /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(value);
+}
+
 async function transport(message) {
   const env = process.env;
   if (environment === 'test') {
     if (!process.send || env.MAIL_MODE === 'fail') throw Error();
-    process.send(message);
+    let captured = message;
+    try {
+      const { default: nodemailer } = await import('nodemailer');
+      const local = nodemailer.createTransport({ jsonTransport: true });
+      const { message: serialized } = await local.sendMail(message);
+      const parsed = JSON.parse(serialized);
+      captured = { to: parsed.to[0].address, text: parsed.text, subject: parsed.subject };
+    } catch (error) {
+      // Sem pacote no ambiente offline, o teste ainda captura o envelope via IPC.
+      if (error.code !== 'ERR_MODULE_NOT_FOUND') throw error;
+    }
+    process.send(captured);
     return 'captured';
   }
   if (env.MAIL_MODE !== 'smtp') return 'disabled';
@@ -32,7 +47,7 @@ export async function deliver(kind, to, subject, text, decision = null) {
     let result = 'failed';
     try {
       // Um único destinatário, inclusive para contas legadas.
-      if (/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(to))
+      if (mailbox(to))
         result = await transport({ to, subject, text });
     } catch { /* Nunca registrar respostas SMTP ou conteúdo. */ }
     db.prepare('UPDATE mail_attempts SET result=?,finished=? WHERE id=?')

@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync, backup } from 'node:sqlite';
-import { cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -16,6 +16,10 @@ export async function launch(mode = 'test', existing, options = {}) {
     await backup(existing, join(root, 'data/delivery-local.sqlite'));
   }
   cpSync(new URL('../api/', import.meta.url), join(root, 'api'), { recursive: true });
+  const mailer = new URL('../node_modules/nodemailer/', import.meta.url);
+  if (mode === 'test' && existsSync(mailer)) {
+    cpSync(mailer, join(root, 'node_modules/nodemailer'), { recursive: true });
+  }
   // Só o processo filho de teste usa um relógio fixo para forçar colisões.
   const args = mode === 'test' ? ['--import', 'data:text/javascript,Date.now%3D()%3D%3E1800000000000'] : [];
   const child = spawn(process.execPath, [...args, 'api/server.mjs'], {

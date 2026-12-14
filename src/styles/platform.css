@@ -1,0 +1,14 @@
+.platform-page, .platform-form {
+  --color-primary: #D9362B;
+  --color-primary-hover: #B82920;
+  overflow-wrap: anywhere;
+}
+.platform-page { max-width: 608px; }
+.platform-page h1 { margin-block: 16px 24px; font-size: clamp(1.7rem, 6vw, 2.5rem); }
+.platform-page :is(h2, h3, p, details, article) { margin-block: 8px 16px; }
+.platform-page summary { cursor: pointer; color: var(--color-primary-hover); }
+.platform-page .form-stack, .platform-form { grid-template-columns: minmax(0, 1fr); }
+.platform-page .form-stack > *, .platform-form > * { min-width: 0; }
+.platform-form .button--primary { color: white !important; }
+.platform-form .button--primary:hover:not(:disabled) { background: var(--color-primary-hover) !important; }
+.platform-form + a { display: inline-block; margin-top: 16px; }

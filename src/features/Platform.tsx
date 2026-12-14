@@ -25,7 +25,7 @@ export function ActionForm({ children, submit, label }: {
       setError(e instanceof Error ? e.message : 'Tente novamente.');
     } finally { setBusy(false); }
   }
-  return <form className="form-stack" onSubmit={save}>
+  return <form className="form-stack platform-form" onSubmit={save}>
     {children}
     {error && <p role="alert" className="inline-alert">{error}</p>}
     {message && <p role="status" className="inline-success">{message}</p>}
@@ -44,7 +44,7 @@ export function Platform({ applicant = false }: { applicant?: boolean }) {
     apiRequest<{user: ApiUser | null}>('/auth/me').then(r => setUser(r.user)).catch(e => setError(e.message));
   }, []);
   const admin = user?.role === 'platform_admin';
-  return <Container className="page-shell narrow-page">
+  return <Container className="page-shell narrow-page platform-page">
     <Link className="back-link" to="/">Pertô · Início</Link>
     <h1>{applicant ? 'Cadastro do estabelecimento' : 'Administração'}</h1>
     {error ? <p role="alert">{error}</p> : user === undefined ? <p>Carregando…</p> :

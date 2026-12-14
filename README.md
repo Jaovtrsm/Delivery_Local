@@ -94,8 +94,8 @@ O lojista pode recusar pedidos recebidos da própria loja sem justificar. O banc
 ## Limitações desta versão
 
 - Banco em arquivo local, pensado para execução e apresentação do MVP; publicação multiusuário precisa de banco e infraestrutura gerenciada.
-- O acesso do estabelecimento é criado por seed para os quatro estabelecimentos demonstrativos; cadastro público de novos lojistas e administração de plataforma ficam fora desta versão.
-- Recuperação de senha por e-mail, notificações externas, pagamentos online, chat e rastreamento GPS não são implementados.
+- Os quatro estabelecimentos demonstrativos permanecem sem histórico administrativo retroativo.
+- E-mail externo depende da instalação e configuração autorizada. Pagamentos online, chat e rastreamento GPS seguem fora do escopo.
 - Sacola, favoritos, avaliações e edições locais de perfil são temporários. Os dados originais do perfil vêm da API. Não há sincronização das preferências entre dispositivos.
 - Análise de cancelamento em preparo e homologação final permanecem pendentes.
 
@@ -107,4 +107,8 @@ V6 cria o perfil applicant, solicitações e decisões. Em /estabelecimento envi
 
 ## Notificações e SMTP
 
-V7 grava notificação na transação da decisão. A tentativa externa é separada, com estado em mail_attempts. Sem reenvio automático. Em testes, transporte em memória via IPC, sem rede. Por padrão SMTP desligado. Após instalar dependências, apenas com autorização, use ambiente privado conforme .env.example, MAIL_MODE=smtp, SMTP_HOST=smtp.gmail.com, SMTP_PORT=465, SMTP_SECURE=true, SMTP_USER e MAIL_FROM da conta autorizada e SMTP_PASS com senha de app se permitida pela conta Google com verificação em duas etapas. Alternativa 587 com false e STARTTLS obrigatório. Não use a senha pessoal. Inicie com variáveis do processo ou node --env-file=.env api/server.mjs. Não coloque credenciais em VITE_*. Consulte [Nodemailer](https://nodemailer.com/smtp) e [Google](https://support.google.com/accounts/answer/185833).
+V7 grava notificação na transação da decisão. A tentativa externa é separada, com estado em mail_attempts. Sem reenvio automático. Em testes, transporte JSON do Nodemailer com captura em memória via IPC, sem rede. Sem o pacote, o teste usa somente IPC. Por padrão SMTP desligado. Após instalar dependências, apenas com autorização, use ambiente privado conforme .env.example, MAIL_MODE=smtp, SMTP_HOST=smtp.gmail.com, SMTP_PORT=465, SMTP_SECURE=true, SMTP_USER e MAIL_FROM da conta autorizada e SMTP_PASS com senha de app se permitida pela conta Google com verificação em duas etapas. Alternativa 587 com false e STARTTLS obrigatório. Não use a senha pessoal. Inicie com variáveis do processo ou node --env-file=.env api/server.mjs. Não coloque credenciais em VITE_*. Consulte [Nodemailer](https://nodemailer.com/smtp) e [Google](https://support.google.com/accounts/answer/185833).
+
+## Recuperação
+
+V8 mantém somente o hash do último token por conta, válido por 15 minutos. A próxima solicitação descarta o anterior e limpa expirados. Uso único revoga sessões pelo gatilho V3. A troca de e-mail ou perfil invalida links. Limites em memória por janela de 15 minutos, 3 solicitações por e-mail e 30 por IP, 6 tentativas por token e 60 por IP. Configure APP_URL como origem confiável sem barra final, igual a APP_ORIGIN em produção (HTTPS). A resposta é neutra mesmo sem envio. O link usa fragmento, removido ao abrir. Sem SMTP autorizado, valide com npm.cmd test. A instalação de Nodemailer depende de acesso ao registro npm. Antes do uso confira o pacote, complete a integridade do lock via npm e execute npm.cmd ci.

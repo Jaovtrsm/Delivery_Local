@@ -3,7 +3,7 @@
   "info": {
     "title": "Pertô",
     "version": "3.0.0",
-    "description": "Sessão opaca por 12 h. Escritas exigem origem autorizada ou, sem Origin e Referer, X-Perto-Request: 1. Enviar application/json quando houver corpo. Erros JSON em error. Login opcionalmente restringe access a customer, merchant, applicant ou platform_admin. No checkout, address.id seleciona um endereço próprio e prevalece sobre os campos informados."
+    "description": "Sessão opaca por 12 h. Escritas exigem origem autorizada ou, sem Origin e Referer, X-Perto-Request: 1. Enviar application/json quando houver corpo. Erros JSON em error. Login opcionalmente restringe access a customer, merchant, applicant, store (solicitante ou lojista) ou platform_admin. No checkout, address.id seleciona um endereço próprio e prevalece sobre os campos informados."
   },
   "servers": [
     {
@@ -200,7 +200,7 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "user ou null",
+            "description": "Sessão com user nulo ou com id, name, email, phone, role, principal e establishmentId.",
             "content": {
               "application/json": {
                 "schema": {
@@ -209,15 +209,33 @@
               }
             }
           },
-          "400": { "description": "Entrada ou transição inválida" },
-          "401": { "description": "Sessão inválida" },
-          "403": { "description": "Operação não permitida" },
-          "404": { "description": "Recurso indisponível" },
-          "405": { "description": "Método não permitido" },
-          "409": { "description": "Conflito" },
-          "413": { "description": "Corpo grande" },
-          "415": { "description": "Esperado JSON" },
-          "500": { "description": "Falha interna" }
+          "400": {
+            "description": "Entrada ou transição inválida"
+          },
+          "401": {
+            "description": "Sessão inválida"
+          },
+          "403": {
+            "description": "Operação não permitida"
+          },
+          "404": {
+            "description": "Recurso indisponível"
+          },
+          "405": {
+            "description": "Método não permitido"
+          },
+          "409": {
+            "description": "Conflito"
+          },
+          "413": {
+            "description": "Corpo grande"
+          },
+          "415": {
+            "description": "Esperado JSON"
+          },
+          "500": {
+            "description": "Falha interna"
+          }
         },
         "security": [
           {},
@@ -1368,7 +1386,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Sucesso"
+            "description": "Lista do titular, vazia para lojas legadas. Cada item contém applicant, revision, submitted, status, dados cadastrais sem senha e history sem identidade administrativa."
           },
           "default": {
             "description": "Erro JSON em error"
@@ -1467,7 +1485,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Sucesso"
+            "description": "Solicitações com histórico de decisões, revision, decided, status, reason, reviewer e reviewerId."
           },
           "default": {
             "description": "Erro JSON em error"
@@ -1483,7 +1501,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Sucesso"
+            "description": "Retorna status e notification created. Revisão desatualizada ou decisão repetida retorna 409. Entrega externa assíncrona."
           },
           "default": {
             "description": "Erro JSON em error"
@@ -1530,7 +1548,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Sucesso"
+            "description": "Lista com decision, type, content, created e read_at."
           },
           "default": {
             "description": "Erro JSON em error"
@@ -1565,6 +1583,74 @@
                 },
                 "required": [
                   "decision"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/recovery": {
+      "post": {
+        "summary": "Resposta neutra. Limite de três por e-mail em 15 minutos",
+        "security": [],
+        "responses": {
+          "202": {
+            "description": "Mensagem genérica. Limites por endereço e IP, 429 ao exceder."
+          },
+          "default": {
+            "description": "Erro JSON em error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/reset": {
+      "post": {
+        "summary": "Consumir token único de 15 minutos e revogar sessões",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Senha de pelo menos oito caracteres. Link inválido, consumido ou vencido retorna 400. Limitação por token e IP retorna 429."
+          },
+          "default": {
+            "description": "Erro JSON em error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token",
+                  "password"
                 ]
               }
             }

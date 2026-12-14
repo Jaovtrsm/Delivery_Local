@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { isProduction, sessionMs } from '../config.mjs';
 
-function digest(token) {
+export function digest(token) {
   return createHash('sha256').update(token).digest('hex');
 }
 

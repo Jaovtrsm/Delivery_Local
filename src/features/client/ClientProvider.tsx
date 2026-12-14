@@ -80,7 +80,8 @@ export function ClientProvider({ children }: { children: ReactNode }) {
       if (!active) return;
       active = false;
       setInitial(null);
-      const login = location.pathname.startsWith('/lojista') ? '/lojista/entrar' : '/entrar';
+      const login = ['/admin','/estabelecimento'].includes(location.pathname) ? location.pathname :
+        location.pathname.startsWith('/lojista') ? '/lojista/entrar' : '/entrar';
       window.location.replace(login);
     };
     const check = async () => {

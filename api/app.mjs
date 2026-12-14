@@ -1,3 +1,4 @@
+import { recover, reset } from './modules/recovery.mjs';
 import { inbox, apply, mine, edit, review, decide } from './modules/applications.mjs';
 import { createAdmin } from './modules/platform.mjs';
 import { addresses } from './modules/addresses.mjs';
@@ -13,6 +14,8 @@ const either = [...customer, ...merchant];
 const admins = ['platform_admin'];
 const stores = ['applicant','merchant'];
 const routes = {
+  'auth/recovery': { POST: [[], recover] },
+  'auth/reset': { POST: [[], reset] },
   notifications: { GET: [stores,inbox], PATCH: [stores,inbox] },
   applications: { POST: [[], apply], GET: [stores, mine], PATCH: [['applicant'], edit] },
   'admin/applications': { GET: [admins, review], POST: [admins, decide] },

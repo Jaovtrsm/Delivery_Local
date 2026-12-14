@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
@@ -124,10 +126,106 @@ for (const mode of ['captured','fail']) test('notificações e transporte ' + mo
   await request('PATCH',path,404,other,{decision:notice.decision});
   await request('PATCH',path,200,owner,{decision:notice.decision});
   assert.ok((await request('GET',path,200,first)).data[0].read_at);
+  for (let i=0; i<100 && mode==='captured' && !mail.length; i++) await delay(10);
   assert.deepEqual(db.prepare('SELECT result FROM mail_attempts').all().map(r=>r.result),[mode==='fail'?'failed':'captured']);
   assert.equal(mail.length, mode==='fail'?0:1);
   if (mail.length) {
     assert.equal(mail[0].to,shop.email);
     assert.match(mail[0].text,/rejeitado/);
   }
+});
+
+const recovery = 'auth/recovery';
+const reset = 'auth/reset';
+
+async function recoverToken(server,email) {
+  const before = server.mail.length;
+  const response = await server.post(recovery,202,'',{ email });
+  for (let i=0; i<100 && server.mail.length===before; i++) await delay(10);
+  assert.equal(server.mail.length,before+1);
+  const link = new URL(server.mail.at(-1).text.split('\n').at(-1));
+  assert.equal(link.origin,'https://app.example.invalid');
+  assert.equal(link.search,'');
+  return { token:link.hash.slice(1), data:response.data };
+}
+
+test('RF20 resposta neutra, expiração, adulteração, corrida e revogação', async t => {
+  const server = await setup(t,{APP_URL:'https://app.example.invalid'});
+  const { post, db, main, login, request } = server;
+  const second = await login('main');
+  const { email } = person('main');
+  const secret = randomUUID();
+  const missing = await post(recovery,202,'',{ email:person('absent').email });
+  const old = await recoverToken(server,email);
+  assert.deepEqual(old.data,missing.data);
+  const row = db.prepare('SELECT * FROM password_resets').get();
+  assert.equal(row.expires,1800000000000 + 900000);
+  assert.ok(!JSON.stringify(row).includes(old.token));
+  const expired = await recoverToken(server,email);
+  const use = (token,code) => post(reset,code,'',{ token,password:secret });
+  await use(old.token,400);
+  db.exec('UPDATE password_resets SET expires=1800000000000');
+  await use(expired.token,400);
+  const { token } = await recoverToken(server,email);
+  await post(recovery,429,'',{ email });
+  await use('invalid',400);
+  await use((token[0]==='a'?'b':'a')+token.slice(1),400);
+  await post(reset,400,'',{ token,password:' ' });
+  const results = await Promise.all([use(token,[200,400]),use(token,[200,400])]);
+  assert.deepEqual(results.map(r=>r.status).sort(),[200,400]);
+  await use(token,400);
+  for (const cookie of [main,second]) await request('GET',panel,401,cookie);
+  await post('auth/login',401,'',person('main'));
+  await post('auth/login',200,'',{email,password:secret});
+  for (let i=0;i<5;i++) await use('invalid',400);
+  await use('invalid',429);
+});
+
+test('RF19 e RF20 troca de e-mail invalida link e origem externa é negada', async t => {
+  const server = await setup(t,{ APP_URL:'https://app.example.invalid' });
+  const { request, post, login } = server;
+  await post(mine,201,'',shop);
+  const owner = await login('shop');
+  const { token } = await recoverToken(server,shop.email);
+  await request('PATCH',mine,200,owner,{...shop,email:person('new').email,revision:1});
+  await post(reset,400,'',{token,password});
+  for (const path of [mine,panel,recovery,reset,'admin/accounts'])
+    await request('POST',path,403,owner,{}, { Origin:'https://other.invalid' });
+});
+
+test('RF19 matriz dos sete perfis e disputa entre decisões opostas', async t => {
+  const { main, post, request, login, db, mail } = await setup(t);
+  await post('admin/accounts',201,main,person('admin'));
+  const admin = await login('admin');
+  const client = (await post('auth/register',201,'',person('client'))).cookie;
+  await post(mine,201,'',shop);
+  const owner = await login('shop');
+  const [{ applicant }] = (await request('GET',mine,200,owner)).data;
+  const paths = ['addresses','orders','merchant/profile',mine,'notifications',panel];
+  async function check(cookie, allowed) {
+    for (const [i,path] of paths.entries())
+      await request('GET',path,allowed.includes(i) ? 200 : cookie ? 403 : 401,cookie);
+  }
+  await check('',[]);
+  await check(client,[0,1]);
+  await check(admin,[5]);
+  await check(main,[5]);
+  await check(owner,[3,4]);
+  await post(panel,200,main,{ applicant,status:'rejected',reason:'Rever',revision:1 });
+  await check(owner,[3,4]);
+  await request('PATCH',mine,200,owner,{ ...shop,store:'Nova',revision:2 });
+  const race = await Promise.all(['approved','rejected'].map(status =>
+    post(panel,[200,409],admin,{applicant,status,revision:3,reason:'Rever'})));
+  assert.deepEqual(race.map(r=>r.status).sort(),[200,409]);
+  if (race[1].status===200) {
+    await request('PATCH',mine,200,owner,{ ...shop,revision:4 });
+    await post(panel,200,main,{ applicant,status:'approved',revision:5 });
+  }
+  const merchant = await login('shop');
+  await check(merchant,[1,2,3,4]);
+  const notices = (await request('GET','notifications',200,merchant)).data;
+  assert.equal(notices[0].type,'approved');
+  assert.equal(notices.length,db.prepare('SELECT count(*) n FROM decisions').get().n);
+  for (let i=0; i<100 && mail.length<notices.length; i++) await delay(10);
+  assert.equal(mail.filter(m=>m.text.includes('aprovado')).length,1);
 });

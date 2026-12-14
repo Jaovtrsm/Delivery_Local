@@ -1,5 +1,6 @@
+import { ActionForm, write } from '../Platform';
 import logo from '../../assets/brand/logo.svg';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -186,13 +187,34 @@ export function CreateAccountPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   async function submit(event: FormEvent) { event.preventDefault(); setBusy(true); setError(''); try { await createDemoAccount(profile, password); navigate(returnPath()); } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível criar a conta.'); } finally { setBusy(false); } }
-  return <AuthShell title="Chega mais!" subtitle="Seu próximo pedido começa aqui."><form className="form-stack" onSubmit={submit}><Input label="Nome completo" value={profile.name} onChange={(event) => setProfile({ ...profile, name: event.target.value })} required autoComplete="name" /><Input label="E-mail" type="email" value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} required autoComplete="email" /><Input label="Celular" value={profile.phone} onChange={(event) => setProfile({ ...profile, phone: event.target.value })} autoComplete="tel" /><Input label="Senha (mínimo 8 caracteres)" type="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={8} required autoComplete="new-password" />{error && <p className="inline-alert" role="alert">{error}</p>}<p className="demo-disclaimer">Os dados são usados para sua conta e seus pedidos. A recuperação por e-mail ainda não está disponível.</p><Button type="submit" disabled={busy}>{busy ? 'Criando conta…' : 'Criar conta'}</Button></form><div className="auth-links"><Link to="/entrar">Já tenho uma conta</Link><Link className="button button--quiet" to="/">Explorar sem entrar</Link></div></AuthShell>;
+  return <AuthShell title="Chega mais!" subtitle="Seu próximo pedido começa aqui."><form className="form-stack" onSubmit={submit}><Input label="Nome completo" value={profile.name} onChange={(event) => setProfile({ ...profile, name: event.target.value })} required autoComplete="name" /><Input label="E-mail" type="email" value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} required autoComplete="email" /><Input label="Celular" value={profile.phone} onChange={(event) => setProfile({ ...profile, phone: event.target.value })} autoComplete="tel" /><Input label="Senha (mínimo 8 caracteres)" type="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={8} required autoComplete="new-password" />{error && <p className="inline-alert" role="alert">{error}</p>}<p className="demo-disclaimer">Os dados são usados para sua conta e seus pedidos.</p><Button type="submit" disabled={busy}>{busy ? 'Criando conta…' : 'Criar conta'}</Button></form><div className="auth-links"><Link to="/entrar">Já tenho uma conta</Link><Link className="button button--quiet" to="/">Explorar sem entrar</Link></div></AuthShell>;
 }
 
 export function PasswordRecoveryPage() {
-  const [email, setEmail] = useState('');
-  const [shown, setShown] = useState(false);
-  return <AuthShell title="Recuperar senha" subtitle="Fluxo visual demonstrativo. Nenhum e-mail será enviado.">{shown ? <p className="inline-success" role="status">Solicitação demonstrativa registrada para {email}. O envio real por e-mail não está conectado.</p> : <form className="form-stack" onSubmit={(event) => { event.preventDefault(); setShown(true); }}><Input label="E-mail da conta" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required /><Button type="submit">Continuar demonstração</Button></form>}<div className="auth-links"><Link to="/entrar">Voltar para entrar</Link></div></AuthShell>;
+  const [token] = useState(() => window.location.hash.slice(1));
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (token) history.replaceState(history.state, '', location.pathname);
+  }, [token]);
+  return <AuthShell title={token ? 'Redefinir senha' : 'Recuperar senha'}
+    subtitle={token ? 'Ao salvar, suas sessões serão encerradas.' : 'O link é válido por 15 minutos.'}>
+    {done ? <p className="inline-success" role="status">{token ? 'Senha atualizada. Entre novamente.' :
+      'Se houver uma conta, enviaremos instruções ao e-mail informado.'}</p> :
+      <ActionForm label={token ? 'Salvar nova senha' : 'Solicitar link'} submit={async data => {
+        if (token) {
+          if (data.password !== data.confirm) throw new Error('As senhas precisam coincidir.');
+          await write('/auth/reset', { token, password: data.password });
+        } else await write('/auth/recovery', data);
+        setDone(true);
+      }}>
+        {token ? <>
+          <Input label="Nova senha (mínimo 8 caracteres)" name="password" type="password" minLength={8} required autoComplete="new-password" />
+          <Input label="Confirme a senha" name="confirm" type="password" required autoComplete="new-password" />
+        </> : <Input label="E-mail da conta" name="email" type="email" required />}
+      </ActionForm>}
+    <div className="auth-links"><a href="/entrar">Cliente</a><a href="/lojista/entrar">Lojista</a>
+      <a href="/estabelecimento">Solicitante</a><a href="/admin">Administração</a></div>
+  </AuthShell>;
 }
 
 export function ConnectionErrorPage() {

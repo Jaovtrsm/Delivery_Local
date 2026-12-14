@@ -1,4 +1,5 @@
 import { randomUUID, randomBytes } from 'node:crypto';
+import { mailbox } from './mail.mjs';
 import { credentials, hash, authorize } from './auth.mjs';
 import { db } from '../database/connection.mjs';
 import { fail, send } from '../http.mjs';
@@ -24,6 +25,7 @@ export function transaction(task) {
 
 export function insertAccount(body, fields, role, principal = false) {
   const { email } = credentials(body, true);
+  if (!mailbox(email)) fail(400, 'E-mail inválido.');
   if (typeof body.name !== 'string' || !body.name.trim() || body.name.length > 100)
     fail(400, 'Informe o nome.');
   const id = randomUUID();
