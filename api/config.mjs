@@ -3,10 +3,13 @@ import { fileURLToPath } from 'node:url';
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const dataDir = path.join(root, 'data');
-export const port = Number(process.env.API_PORT || 3001);
 export const demoPassword = process.env.DEMO_PASSWORD || 'PertoDemo2026!';
 export const environment = process.env.NODE_ENV ?? 'development';
 export const isProduction = environment === 'production';
+// Escuta pública só por configuração explícita no contêiner de produção.
+export const host = isProduction && process.env.API_HOST === '0.0.0.0' ? '0.0.0.0' : '127.0.0.1';
+export const port = Number(process.env.API_PORT || (isProduction && process.env.PORT) || 3001);
+if (!Number.isInteger(port) || port < 0 || port > 65535) throw Error('Porta inválida.');
 export const seedDemo = environment === 'development' || environment === 'test';
 
 export const sessionMs = 12 * 60 * 60 * 1000;

@@ -132,3 +132,36 @@ test('V8 com solicitação pendente em WAL preserva eventos, índice e backup na
     verify(db);
   } finally { copy.close(); }
 });
+
+test('backup operacional em cópia isolada inclui WAL e não sobrescreve destino', async t => {
+  const { cpSync } = await import('node:fs');
+  const { spawnSync } = await import('node:child_process');
+  const { root,db } = fixture(t);
+  const { mkdirSync } = await import('node:fs');
+  const { backup } = await import('node:sqlite');
+  cpSync(new URL('../api/',import.meta.url),join(root,'api'),{recursive:true});
+  mkdirSync(join(root,'scripts'));
+  cpSync(new URL('../scripts/backup.mjs',import.meta.url),join(root,'scripts/backup.mjs'));
+  mkdirSync(join(root,'data'));
+  const path=join(root,'data','delivery-local.sqlite');
+  await backup(db,path);
+  const live = new DatabaseSync(path);
+  try {
+    live.exec("PRAGMA journal_mode=WAL; UPDATE products SET name='Confirmado'");
+    for (let i=0;i<2;i++) {
+      const result=spawnSync(process.execPath,['scripts/backup.mjs',root],{
+        windowsHide:true,cwd:root,env:{SystemRoot:process.env.SystemRoot,NODE_ENV:'test'},
+      });
+      assert.equal(result.status,0);
+    }
+    const copies=readdirSync(root).filter(d=>d.startsWith('perto-'));
+    assert.equal(copies.length,2);
+    for (const folder of copies) {
+      const copy=new DatabaseSync(join(root,folder,'delivery-local.sqlite'),{readOnly:true});
+      try {
+        verify(copy);
+        assert.deepEqual(snapshot(copy),snapshot(live));
+      } finally { copy.close(); }
+    }
+  } finally { live.close(); }
+});

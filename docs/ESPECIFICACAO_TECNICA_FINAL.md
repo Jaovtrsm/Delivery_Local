@@ -139,7 +139,7 @@ Senhas com scrypt N=16384, r=8, p=1 e salt individual. Sessão de 12 horas via c
 
 ## 8. Implantação, ambientes e testes
 
-[Instruções e configuração](../README.md) · [Evidências e checklist](evidencias/README.md). Testes sintéticos e Node 26.13.1. Clone local limpo em 7ad637a, npm ci offline, 48/48, TypeScript e build runner aprovados. Build padrão limitado pelo esbuild no executor. Histórico manual informado por João de 10/10, 21/21 e 42/42 nas respectivas fases. RF10 e RF20 com transporte JSON e captura IPC. SMTP externo sem entrega comprovada. Hospedagem pública não ativada. O pacote Swagger UI é opcional para consulta local. A coleção não foi executada no Postman.
+[Instruções e configuração](../README.md) · [Evidências e checklist](evidencias/README.md). Testes sintéticos e Node 26.13.1. Clone local limpo em 7ad637a, npm ci offline, 48/48, TypeScript e build runner aprovados. Build padrão limitado pelo esbuild no executor. Histórico manual informado por João de 10/10, 21/21 e 42/42 nas respectivas fases. RF10 e RF20 com transporte JSON e captura IPC. SMTP externo sem entrega comprovada. A Fase 7 ampliou a suíte a 50/50 com validação de host e backup. [Avaliação e procedimento](IMPLANTACAO.md). Hospedagem pública não ativada. O pacote Swagger UI é opcional para consulta local. A coleção não foi executada no Postman.
 
 ## 9. Cronograma e riscos
 

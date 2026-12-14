@@ -113,3 +113,16 @@ test('produção entrega a SPA em link profundo sem expor documentação ou dado
     assert.equal((await fetch(url+path)).status,404);
   await request('GET','health',200);
 });
+
+test('host e porta da hospedagem só são usados em produção explícita', async () => {
+  const { spawnSync } = await import('node:child_process');
+  for (const mode of ['production','development']) {
+    const result = spawnSync(process.execPath,['--input-type=module','-e',
+      "import {host,port} from './api/config.mjs';console.log(host,port)"],{
+      windowsHide:true,env:{SystemRoot:process.env.SystemRoot,NODE_ENV:mode,
+        APP_ORIGIN:'https://loja.example.invalid',API_HOST:'0.0.0.0',PORT:'10000'},
+    });
+    assert.equal(result.status,0);
+    assert.equal(String(result.stdout).trim(),mode==='production'?'0.0.0.0 10000':'127.0.0.1 3001');
+  }
+});

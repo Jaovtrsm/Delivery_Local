@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import { port } from './config.mjs';
+import { host, port } from './config.mjs';
 import { db, connect } from './database/connection.mjs';
 import { app } from './app.mjs';
 
@@ -15,4 +15,4 @@ server.once('error', error => {
 for (const signal of ['SIGTERM', 'SIGINT']) {
   process.once(signal, () => server.close());
 }
-server.listen(port, '127.0.0.1', () => console.log(`Pertô API em http://127.0.0.1:${server.address().port} (SQLite)`));
+server.listen(port, host, () => console.log(`Pertô API em http://${host}:${server.address().port} (SQLite)`));
