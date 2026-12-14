@@ -63,8 +63,126 @@ function requireRole(req,res,role){const u=auth(req);if(!u){send(res,401,{error:
 function rows(sql,...args){return db.prepare(sql).all(...args);}
 function productList(storeId=null,includeUnavailable=false){const records=storeId?rows('SELECT * FROM products WHERE establishment_id=? AND archived=0 ORDER BY category,name',storeId):rows('SELECT * FROM products WHERE archived=0 ORDER BY establishment_id,category,name');return records.filter(p=>includeUnavailable||p.available).map(p=>({id:p.id,establishmentId:p.establishment_id,name:p.name,description:p.description,priceCents:p.price_cents,category:p.category,available:!!p.available,artwork:p.artwork,addOns:JSON.parse(p.add_ons_json)}));}
 function establishmentList(){return rows('SELECT * FROM establishments ORDER BY name').map(s=>({...s,reviewCount:s.review_count,deliveryFeeCents:s.delivery_fee_cents,minOrderCents:s.min_order_cents,deliveryMin:s.delivery_min,deliveryMax:s.delivery_max,isOpen:!!s.is_open,categoryLabel:s.category_label,products:productList(s.id)}));}
-function orderById(id){const o=db.prepare('SELECT o.*,e.name AS establishment_name,u.name AS customer_name FROM orders o JOIN establishments e ON e.id=o.establishment_id JOIN users u ON u.id=o.customer_id WHERE o.id=?').get(id);if(!o)return null;return{id:o.id,displayId:o.display_id,establishmentId:o.establishment_id,establishmentName:o.establishment_name,customerName:o.customer_name,address:JSON.parse(o.address_json),paymentAgreement:o.payment_agreement,deliveryFeeCents:o.delivery_fee_cents,subtotalCents:o.subtotal_cents,totalCents:o.total_cents,status:o.status,createdAt:o.created_at,statusUpdatedAt:o.updated_at,cancellationRequestAt:o.cancellation_request_at||undefined,simulation:false,items:rows('SELECT * FROM order_items WHERE order_id=?',id).map(i=>({id:i.id,productId:i.product_id,name:i.product_name,description:'',artwork:'regional',unitPriceCents:i.unit_price_cents,quantity:i.quantity,addOns:JSON.parse(i.add_ons_json),note:i.note})),events:rows('SELECT * FROM order_events WHERE order_id=? ORDER BY occurred_at',id).map(e=>({status:e.status,occurredAt:e.occurred_at,responsible:e.responsible,note:e.note||undefined}))};}
-function listOrders(u){let ids;if(u.role==='merchant')ids=rows('SELECT id FROM orders WHERE establishment_id=? ORDER BY created_at DESC',u.establishmentId);else if(u.role==='customer')ids=rows('SELECT id FROM orders WHERE customer_id=? ORDER BY created_at DESC',u.sub);else ids=rows('SELECT id FROM orders ORDER BY created_at DESC');return ids.map(x=>orderById(x.id));}
+function orderById(id){const o=db.prepare('SELECT o.*,e.name AS establishment_name,u.name AS customer_name FROM orders o JOIN establishments e ON e.id=o.establishment_id JOIN users u ON u.id=o.customer_id WHERE o.id=?').get(id);if(!o)return null;const result={id:o.id,displayId:o.display_id,establishmentId:o.establishment_id,establishmentName:o.establishment_name,customerName:o.customer_name,address:JSON.parse(o.address_json),paymentAgreement:o.payment_agreement,deliveryFeeCents:o.delivery_fee_cents,subtotalCents:o.subtotal_cents,totalCents:o.total_cents,status:o.status,createdAt:o.created_at,statusUpdatedAt:o.updated_at,cancellationRequestAt:o.cancellation_request_at||undefined,simulation:false,items:rows('SELECT * FROM order_items WHERE order_id=?',id).map(i=>({id:i.id,productId:i.product_id,name:i.product_name,description:'',artwork:'regional',unitPriceCents:i.unit_price_cents,quantity:i.quantity,addOns:JSON.parse(i.add_ons_json),note:i.note})),events:rows('SELECT * FROM order_events WHERE order_id=? ORDER BY occurred_at, rowid',id).map(e=>({status:e.status,occurredAt:e.occurred_at,responsible:e.responsible,note:e.note||undefined}))};
+  if (result.status === 'cancelled' && result.events.at(-1)?.status === 'refused') result.status = 'refused';
+  return result;
+}
+function listOrders(u){let ids;if(u.role==='merchant')ids=rows('SELECT id FROM orders WHERE establishment_id=? ORDER BY created_at DESC',u.establishmentId);else if(u.role==='customer')ids=rows('SELECT id FROM orders WHERE customer_id=? ORDER BY created_at DESC',u.sub);else return [];return ids.map(x=>orderById(x.id));}
+
+function orderError(status, message) {
+  throw Object.assign(new Error(message), { status });
+}
+
+// Nenhuma espera assíncrona entre aquisição do bloqueio e COMMIT.
+function writeOrder(session, operation) {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const user = db.prepare('SELECT id, name, role, establishment_id FROM users WHERE id=?').get(session.sub);
+    if (!user || user.role !== session.role || user.establishment_id !== session.establishmentId) {
+      orderError(403, 'Acesso não autorizado.');
+    }
+    const orderId = operation(user);
+    const result = orderById(orderId);
+    db.exec('COMMIT');
+    return result;
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
+function recordEvent(orderId, status, time, user, note = '') {
+  db.prepare('INSERT INTO order_events(id,order_id,status,occurred_at,responsible,note) VALUES(?,?,?,?,?,?)')
+    .run(randomUUID(), orderId, status, time, user.name, note);
+}
+
+function createOrder(user, body) {
+  const store = db.prepare('SELECT * FROM establishments WHERE id=? AND is_open=1').get(clean(body?.establishmentId, 100));
+  if (!store) orderError(400, 'Estabelecimento indisponível.');
+  const { address, items, paymentAgreement } = body;
+  if (!address || !['street', 'number', 'district', 'city'].every(key => clean(address[key]))) {
+    orderError(400, 'Informe endereço de entrega completo.');
+  }
+  if (!['at_delivery', 'agree_with_establishment'].includes(paymentAgreement)) {
+    orderError(400, 'Selecione uma forma de pagamento acordada diretamente.');
+  }
+  if (!Array.isArray(items) || !items.length || items.length > 30) {
+    orderError(400, 'Adicione produtos disponíveis de uma única loja.');
+  }
+
+  let subtotal = 0;
+  const findProduct = db.prepare('SELECT * FROM products WHERE id=? AND establishment_id=? AND available=1');
+  const lines = items.map(item => {
+    const product = findProduct.get(clean(item?.productId, 100), store.id);
+    const quantity = item?.quantity;
+    if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
+      orderError(400, 'Confira os itens e quantidades do pedido.');
+    }
+    const allowed = JSON.parse(product.add_ons_json);
+    const chosen = (Array.isArray(item.addOns) ? item.addOns : [])
+      .map(addOn => allowed.find(option => option.id === addOn?.id)).filter(Boolean);
+    const extras = chosen.reduce((sum, option) => sum + option.priceCents, 0);
+    subtotal += (product.price_cents + extras) * quantity;
+    return { product, quantity, chosen, note: clean(item.note, 300) };
+  });
+  if (subtotal < store.min_order_cents) {
+    orderError(400, 'Pedido mínimo: ' + (store.min_order_cents / 100).toFixed(2) + '.');
+  }
+  const time = new Date().toISOString();
+  const id = randomUUID();
+  const code = 'PT-' + Date.now().toString().slice(-7);
+  db.prepare(`INSERT INTO orders(id,display_id,customer_id,establishment_id,address_json,payment_agreement,
+    delivery_fee_cents,subtotal_cents,total_cents,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .run(id, code, user.id, store.id, JSON.stringify(address), paymentAgreement, store.delivery_fee_cents,
+      subtotal, subtotal + store.delivery_fee_cents, 'received', time, time);
+  const insertItem = db.prepare(`INSERT INTO order_items(id,order_id,product_id,product_name,unit_price_cents,
+    quantity,add_ons_json,note) VALUES(?,?,?,?,?,?,?,?)`);
+  for (const { product, quantity, chosen, note } of lines) {
+    insertItem.run(randomUUID(), id, product.id, product.name, product.price_cents, quantity, JSON.stringify(chosen), note);
+  }
+  recordEvent(id, 'received', time, user);
+  return id;
+}
+
+function authorizedOrder(id, user) {
+  const order = db.prepare('SELECT * FROM orders WHERE id=?').get(id);
+  if (order && user.role === 'customer' && order.customer_id === user.sub) return order;
+  if (order && user.role === 'merchant' && order.establishment_id === user.establishmentId) return order;
+  orderError(404, 'Pedido não encontrado.');
+}
+
+const nextStatus = { received: 'preparing', preparing: 'out_for_delivery', out_for_delivery: 'delivered' };
+
+function updateOrder(user, session, id, action, body) {
+  const order = authorizedOrder(id, session);
+  const time = new Date().toISOString();
+  let status;
+  let note = '';
+  if (action === 'cancellation-request') {
+    if (order.status !== 'preparing' || order.cancellation_request_at) {
+      orderError(400, 'Não foi possível registrar esta solicitação.');
+    }
+    db.prepare('UPDATE orders SET cancellation_request_at=?, updated_at=? WHERE id=?').run(time, time, id);
+    recordEvent(id, 'preparing', time, user, 'Solicitação de cancelamento enviada para avaliação.');
+    return id;
+  }
+  if (action === 'status') {
+    status = body?.status;
+    if (!status || nextStatus[order.status] !== status) {
+      orderError(400, 'Esta transição de status não é permitida.');
+    }
+    note = clean(body.note, 300);
+  } else {
+    if (order.status !== 'received') orderError(400, 'O pedido não está mais em recebimento.');
+    status = action === 'refuse' ? 'refused' : 'cancelled';
+    note = action === 'refuse' ? 'Pedido recusado pelo estabelecimento.' : 'Pedido cancelado pelo cliente.';
+  }
+  // Mantém o CHECK legado. O evento terminal distingue a recusa na leitura.
+  const storedStatus = status === 'refused' ? 'cancelled' : status;
+  db.prepare('UPDATE orders SET status=?, updated_at=? WHERE id=?').run(storedStatus, time, id);
+  recordEvent(id, status, time, user, note);
+  return id;
+}
 function mapEstablishment(s){return{id:s.id,name:s.name,description:s.description,category:s.category,categoryLabel:s.category_label,rating:s.rating,reviewCount:s.review_count,deliveryFeeCents:s.delivery_fee_cents,minOrderCents:s.min_order_cents,deliveryMin:s.delivery_min,deliveryMax:s.delivery_max,distance:'1,2 km',open:!!s.is_open,artwork:s.artwork,products:productList(s.id)};}
 
 const server=createServer(async(req,res)=>{
@@ -96,15 +214,33 @@ const server=createServer(async(req,res)=>{
     if(api==='api'&&area==='merchant'&&id==='products'&&req.method==='POST'){const u=requireRole(req,res,'merchant');if(!u)return;const b=await readBody(req),name=clean(b.name,100),description=clean(b.description,500),category=clean(b.category,50),price=Number(b.priceCents);if(!name||!description||!category||!Number.isInteger(price)||price<0)return send(res,400,{error:'Confira nome, descrição, categoria e preço.'});const pid=randomUUID();db.prepare('INSERT INTO products(id,establishment_id,name,description,price_cents,category,available,artwork,add_ons_json) VALUES(?,?,?,?,?,?,?,?,?)').run(pid,u.establishmentId,name,description,price,category,b.available===false?0:1,clean(b.artwork||'regional',30),'[]');return send(res,201,productList(u.establishmentId,true).find(x=>x.id===pid));}
     if(api==='api'&&area==='merchant'&&id==='products'&&action&&req.method==='PATCH'){const u=requireRole(req,res,'merchant');if(!u)return;const current=db.prepare('SELECT * FROM products WHERE id=? AND establishment_id=?').get(action,u.establishmentId);if(!current)return send(res,404,{error:'Produto não encontrado.'});const b=await readBody(req),name=clean(b.name??current.name,100),description=clean(b.description??current.description,500),category=clean(b.category??current.category,50),price=Number(b.priceCents??current.price_cents);if(!name||!description||!category||!Number.isInteger(price)||price<0)return send(res,400,{error:'Confira os dados do produto.'});db.prepare('UPDATE products SET name=?,description=?,category=?,price_cents=?,available=? WHERE id=?').run(name,description,category,price,b.available===undefined?current.available:(b.available?1:0),action);return send(res,200,productList(u.establishmentId,true).find(x=>x.id===action));}
     if(api==='api'&&area==='merchant'&&id==='products'&&action&&req.method==='DELETE'){const u=requireRole(req,res,'merchant');if(!u)return;const result=db.prepare('UPDATE products SET available=0,archived=1 WHERE id=? AND establishment_id=?').run(action,u.establishmentId);if(!result.changes)return send(res,404,{error:'Produto não encontrado.'});return send(res,200,{ok:true});}
-    if(api==='api'&&area==='orders'&&req.method==='GET'){const u=requireRole(req,res);if(!u)return;return send(res,200,listOrders(u));}
-    if(api==='api'&&area==='orders'&&req.method==='POST'){const u=requireRole(req,res,'customer');if(!u)return;const b=await readBody(req);const s=db.prepare('SELECT * FROM establishments WHERE id=? AND is_open=1').get(b.establishmentId);if(!s)return send(res,400,{error:'Estabelecimento indisponível.'});const address=b.address;if(!address||!clean(address.street)||!clean(address.number)||!clean(address.district)||!clean(address.city))return send(res,400,{error:'Informe endereço de entrega completo.'});if(!['at_delivery','agree_with_establishment'].includes(b.paymentAgreement))return send(res,400,{error:'Selecione uma forma de pagamento acordada diretamente.'});if(!Array.isArray(b.items)||!b.items.length||b.items.length>30)return send(res,400,{error:'Adicione produtos disponíveis de uma única loja.'});let subtotal=0;const lines=[];for(const row of b.items){const product=db.prepare('SELECT * FROM products WHERE id=? AND establishment_id=? AND available=1').get(clean(row.productId,100),s.id),quantity=Number(row.quantity);if(!product||!Number.isInteger(quantity)||quantity<1||quantity>20)return send(res,400,{error:'Confira os itens e quantidades do pedido.'});const allowed=JSON.parse(product.add_ons_json);const chosen=(Array.isArray(row.addOns)?row.addOns:[]).map(a=>allowed.find(x=>x.id===a.id)).filter(Boolean);const addOnCents=chosen.reduce((n,a)=>n+a.priceCents,0);subtotal+=(product.price_cents+addOnCents)*quantity;lines.push({product,quantity,chosen,note:clean(row.note,300)});}if(subtotal<s.min_order_cents)return send(res,400,{error:`Pedido mínimo: ${(s.min_order_cents/100).toFixed(2)}.`});const now=new Date().toISOString(),orderId=randomUUID(),code='PT-'+Date.now().toString().slice(-7);db.exec('BEGIN IMMEDIATE');try{db.prepare('INSERT INTO orders(id,display_id,customer_id,establishment_id,address_json,payment_agreement,delivery_fee_cents,subtotal_cents,total_cents,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(orderId,code,u.sub,s.id,JSON.stringify(address),b.paymentAgreement,s.delivery_fee_cents,subtotal,subtotal+s.delivery_fee_cents,'received',now,now);for(const l of lines)db.prepare('INSERT INTO order_items(id,order_id,product_id,product_name,unit_price_cents,quantity,add_ons_json,note) VALUES(?,?,?,?,?,?,?,?)').run(randomUUID(),orderId,l.product.id,l.product.name,l.product.price_cents,l.quantity,JSON.stringify(l.chosen),l.note);db.prepare('INSERT INTO order_events(id,order_id,status,occurred_at,responsible) VALUES(?,?,?,?,?)').run(randomUUID(),orderId,'received',now,u.name);db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}return send(res,201,orderById(orderId));}
-    if(api==='api'&&area==='orders'&&id&&action==='status'&&req.method==='PATCH'){const u=requireRole(req,res,'merchant');if(!u)return;const order=orderById(id);if(!order||order.establishmentId!==u.establishmentId)return send(res,404,{error:'Pedido não encontrado.'});const b=await readBody(req),next={received:'preparing',preparing:'out_for_delivery',out_for_delivery:'delivered'}[order.status];if(b.status!==next&&!((order.status==='received'||order.status==='preparing')&&b.status==='cancelled'))return send(res,400,{error:'Esta transição de status não é permitida.'});const now=new Date().toISOString();db.prepare('UPDATE orders SET status=?,updated_at=? WHERE id=?').run(b.status,now,id);db.prepare('INSERT INTO order_events(id,order_id,status,occurred_at,responsible,note) VALUES(?,?,?,?,?,?)').run(randomUUID(),id,b.status,now,u.name,clean(b.note,300));return send(res,200,orderById(id));}
-    if(api==='api'&&area==='orders'&&id&&req.method==='GET'){const u=requireRole(req,res);if(!u)return;const o=orderById(id);if(!o||(u.role==='customer'&&db.prepare('SELECT customer_id FROM orders WHERE id=?').get(id).customer_id!==u.sub)||(u.role==='merchant'&&o.establishmentId!==u.establishmentId))return send(res,404,{error:'Pedido não encontrado.'});return send(res,200,o);}
-    if(api==='api'&&area==='orders'&&id&&action==='cancel'&&req.method==='PATCH'){const u=requireRole(req,res,'customer');if(!u)return;const o=db.prepare('SELECT * FROM orders WHERE id=? AND customer_id=?').get(id,u.sub);if(!o||o.status!=='received')return send(res,400,{error:'Este pedido não pode mais ser cancelado.'});const now=new Date().toISOString();db.prepare('UPDATE orders SET status=?,updated_at=? WHERE id=?').run('cancelled',now,id);db.prepare('INSERT INTO order_events(id,order_id,status,occurred_at,responsible) VALUES(?,?,?,?,?)').run(randomUUID(),id,'cancelled',now,u.sub);return send(res,200,orderById(id));}
-    if(api==='api'&&area==='orders'&&id&&action==='cancellation-request'&&req.method==='PATCH'){const u=requireRole(req,res,'customer');if(!u)return;const o=db.prepare('SELECT * FROM orders WHERE id=? AND customer_id=?').get(id,u.sub);if(!o||o.status!=='preparing'||o.cancellation_request_at)return send(res,400,{error:'Não foi possível registrar esta solicitação.'});const now=new Date().toISOString();db.prepare('UPDATE orders SET cancellation_request_at=?,updated_at=? WHERE id=?').run(now,now,id);const person=db.prepare('SELECT name FROM users WHERE id=?').get(u.sub);db.prepare('INSERT INTO order_events(id,order_id,status,occurred_at,responsible,note) VALUES(?,?,?,?,?,?)').run(randomUUID(),id,'preparing',now,person?.name||'Cliente','Solicitação de cancelamento enviada para avaliação.');return send(res,200,orderById(id));}
+    if (api === 'api' && area === 'orders') {
+      const collection = p.length === 2;
+      if (req.method === 'GET' && (collection || p.length === 3)) {
+        const session = requireRole(req, res);
+        if (!session) return;
+        if (!['customer', 'merchant'].includes(session.role)) return send(res, 403, { error: 'Acesso não autorizado.' });
+        if (collection) return send(res, 200, listOrders(session));
+        authorizedOrder(id, session);
+        return send(res, 200, orderById(id));
+      }
+      if (req.method === 'POST' && collection) {
+        const session = requireRole(req, res, 'customer');
+        if (!session) return;
+        const body = await readBody(req);
+        return send(res, 201, writeOrder(session, user => createOrder(user, body)));
+      }
+      if (req.method === 'PATCH' && p.length === 4 && ['status', 'refuse', 'cancel', 'cancellation-request'].includes(action)) {
+        const role = ['status', 'refuse'].includes(action) ? 'merchant' : 'customer';
+        const session = requireRole(req, res, role);
+        if (!session) return;
+        const body = await readBody(req);
+        return send(res, 200, writeOrder(session, user => updateOrder(user, session, id, action, body)));
+      }
+    }
     if(!isProduction&&req.method==='GET'&&url.pathname==='/')return send(res,200,{service:'Pertô API',message:'API local disponível. Inicie o Vite para abrir a interface.'});
     if(!url.pathname.startsWith('/api/')){const f=path.resolve(root,'dist',url.pathname==='/'?'index.html':'.'+url.pathname);if(!f.startsWith(path.join(root,'dist')+path.sep))return send(res,403,{error:'Acesso negado.'});try{const info=await stat(f);if(!info.isFile())throw Error();const ext=path.extname(f);const mime=ext==='.html'?'text/html; charset=utf-8':ext==='.js'?'text/javascript; charset=utf-8':ext==='.css'?'text/css; charset=utf-8':ext==='.svg'?'image/svg+xml':'application/octet-stream';res.writeHead(200,{'Content-Type':mime,'X-Content-Type-Options':'nosniff'});res.end(await readFile(f));return;}catch{if(isProduction)return send(res,404,{error:'Página não encontrada.'});}}
     return send(res,404,{error:'Rota não encontrada.'});
   }catch(e){console.error(e);return send(res,e.status||500,{error:e.status?e.message:'Falha ao processar a solicitação.'});}
 });
-server.listen(port,'127.0.0.1',()=>console.log(`Pertô API em http://127.0.0.1:${port} (SQLite)`));
+server.listen(port, '127.0.0.1', () => console.log(`Pertô API em http://127.0.0.1:${server.address().port} (SQLite)`));

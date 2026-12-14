@@ -132,7 +132,7 @@ export function NotificationsPage() {
 }
 
 function orderStatus(status: string) {
-  return ({ received: 'pedido recebido', preparing: 'pedido em preparação', out_for_delivery: 'pedido saiu para entrega', delivered: 'pedido entregue', cancelled: 'pedido cancelado' } as Record<string, string>)[status] ?? status;
+  return ({ received: 'pedido recebido', preparing: 'pedido em preparação', out_for_delivery: 'pedido saiu para entrega', delivered: 'pedido entregue', refused: 'pedido recusado pela loja', cancelled: 'pedido cancelado' } as Record<string, string>)[status] ?? status;
 }
 
 function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: import("react").ReactNode }) {

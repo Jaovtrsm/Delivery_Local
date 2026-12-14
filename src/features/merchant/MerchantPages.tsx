@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useNavigate } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
+import { ConfirmDialog } from '../client/components/ConfirmDialog';
 import { Card } from '../../components/ui/Card';
 import { Container } from '../../components/ui/Container';
 import { Input } from '../../components/ui/Input';
@@ -34,11 +35,46 @@ function MerchantLayout(){const {user}=useMerchant();const nav=useNavigate();asy
   return <div className="merchant-app"><header className="merchant-header"><Container className="merchant-header__inner"><Link className="merchant-wordmark" to="/lojista">Pertô <small>PAINEL DO ESTABELECIMENTO</small></Link><div className="merchant-account"><span>{user?.name}</span><button onClick={signOut}>Sair</button></div></Container></header><Container className="merchant-shell"><div className="merchant-layout"><nav className="merchant-nav"><NavLink to="/lojista" end>Visão geral</NavLink><NavLink to="/lojista/pedidos">Pedidos</NavLink><NavLink to="/lojista/produtos">Produtos</NavLink><NavLink to="/lojista/configuracoes">Configurações</NavLink></nav><main className="merchant-main"><Outlet/></main></div></Container></div>
 }
 
-export function MerchantDashboard(){const{user}=useMerchant();const[orders,setOrders]=useState<ClientOrder[]>([]),[store,setStore]=useState<MerchantStore|null>(null),[error,setError]=useState('');useEffect(()=>{Promise.all([apiRequest<ClientOrder[]>('/orders'),apiRequest<MerchantStore>('/merchant/profile')]).then(([o,s])=>{setOrders(o);setStore(s)}).catch(e=>setError(e.message));},[]);const active=orders.filter(o=>!['delivered','cancelled'].includes(o.status));return <><div className="merchant-page-title"><span className="eyebrow">BEM-VINDO, {user?.name.toLocaleUpperCase('pt-BR')}</span><h1>{store?.name||'Sua loja'}</h1><p>Resumo dos pedidos e produtos do seu estabelecimento.</p></div>{error&&<p className="inline-alert">{error}</p>}<div className="merchant-stat-grid"><Card><span>Pedidos em andamento</span><strong>{active.length}</strong></Card><Card><span>Aguardando preparo</span><strong>{orders.filter(o=>o.status==='received').length}</strong></Card><Card><span>Concluídos hoje</span><strong>{orders.filter(o=>o.status==='delivered'&&new Date(o.statusUpdatedAt).toDateString()===new Date().toDateString()).length}</strong></Card></div><section className="merchant-section-heading"><div><span className="eyebrow">ATENÇÃO DA LOJA</span><h2>Pedidos recentes</h2></div><Link to="/lojista/pedidos">Ver todos</Link></section><OrderList orders={orders.slice(0,5)} onChanged={setOrders}/>{!orders.length&&!error&&<EmptyState title="Ainda não chegaram pedidos" description="Quando um cliente fizer um pedido, ele aparecerá neste painel."/>}</>}
+export function MerchantDashboard(){const{user}=useMerchant();const[orders,setOrders]=useState<ClientOrder[]>([]),[store,setStore]=useState<MerchantStore|null>(null),[error,setError]=useState('');useEffect(()=>{Promise.all([apiRequest<ClientOrder[]>('/orders'),apiRequest<MerchantStore>('/merchant/profile')]).then(([o,s])=>{setOrders(o);setStore(s)}).catch(e=>setError(e.message));},[]);const active=orders.filter(o=>!['delivered','cancelled','refused'].includes(o.status));return <><div className="merchant-page-title"><span className="eyebrow">BEM-VINDO, {user?.name.toLocaleUpperCase('pt-BR')}</span><h1>{store?.name||'Sua loja'}</h1><p>Resumo dos pedidos e produtos do seu estabelecimento.</p></div>{error&&<p className="inline-alert">{error}</p>}<div className="merchant-stat-grid"><Card><span>Pedidos em andamento</span><strong>{active.length}</strong></Card><Card><span>Aguardando preparo</span><strong>{orders.filter(o=>o.status==='received').length}</strong></Card><Card><span>Concluídos hoje</span><strong>{orders.filter(o=>o.status==='delivered'&&new Date(o.statusUpdatedAt).toDateString()===new Date().toDateString()).length}</strong></Card></div><section className="merchant-section-heading"><div><span className="eyebrow">ATENÇÃO DA LOJA</span><h2>Pedidos recentes</h2></div><Link to="/lojista/pedidos">Ver todos</Link></section><OrderList orders={orders.slice(0,5)} onChanged={setOrders}/>{!orders.length&&!error&&<EmptyState title="Ainda não chegaram pedidos" description="Quando um cliente fizer um pedido, ele aparecerá neste painel."/>}</>}
 
-const statusName:Record<string,string>={received:'Recebido',preparing:'Em preparo',out_for_delivery:'Saiu para entrega',delivered:'Entregue',cancelled:'Cancelado'};
+const statusName:Record<string,string>={received:'Recebido',preparing:'Em preparo',out_for_delivery:'Saiu para entrega',delivered:'Entregue',refused:'Recusado pela loja',cancelled:'Cancelado'};
 const nextStatus:Record<string,string>={received:'preparing',preparing:'out_for_delivery',out_for_delivery:'delivered'};
-function OrderList({orders,onChanged}:{orders:ClientOrder[];onChanged:(v:ClientOrder[])=>void}){const[busy,setBusy]=useState(''),[error,setError]=useState('');async function advance(o:ClientOrder,status:string){setBusy(o.id);setError('');try{await apiRequest(`/orders/${o.id}/status`,{method:'PATCH',body:JSON.stringify({status})});onChanged(await apiRequest<ClientOrder[]>('/orders'));}catch(e){setError(e instanceof Error?e.message:'Não foi possível atualizar o pedido.')}finally{setBusy('')}}return <div className="merchant-order-list">{error&&<p className="inline-alert">{error}</p>}{orders.map(o=><Card className="merchant-order-card" key={o.id}><div className="merchant-order-card__top"><div><span className="eyebrow">{o.displayId} · {formatDate(o.createdAt)}</span><h3>{o.customerName||'Cliente'}</h3></div><span className={'merchant-status merchant-status--'+o.status}>{statusName[o.status]}</span></div><div className="merchant-order-details"><div><strong>Itens</strong>{o.items.map(i=><p key={i.id}>{i.quantity} × {i.name}</p>)}</div><div><strong>Entrega</strong><p>{o.address.street}, {o.address.number} · {o.address.district}, {o.address.city}</p><strong>Pagamento</strong><p>{o.paymentAgreement==='agree_with_establishment'?'A combinar com o estabelecimento':'No ato da entrega'}</p></div><div><strong>Total</strong><p>{formatBRL(o.totalCents)}</p></div></div><details className="merchant-history"><summary>Histórico do pedido</summary>{o.events.map((ev,i)=><p key={i}>{statusName[ev.status]} · {formatDate(ev.occurredAt)} · {ev.responsible}</p>)}</details>{nextStatus[o.status]&&<Button onClick={()=>void advance(o,nextStatus[o.status])} disabled={busy===o.id}>{busy===o.id?'Salvando…':`Avançar para ${statusName[nextStatus[o.status]]}`}</Button>}</Card>)}</div>}
+function OrderList({ orders, onChanged }: { orders: ClientOrder[]; onChanged: (v: ClientOrder[]) => void }) {
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [refusing, setRefusing] = useState<ClientOrder | null>(null);
+
+  async function advance(order: ClientOrder, status: string) {
+    setBusy(order.id);
+    setRefusing(null);
+    setError('');
+    try {
+      const refuse = status === 'refused';
+      await apiRequest('/orders/' + order.id + (refuse ? '/refuse' : '/status'), {
+        method: 'PATCH', body: JSON.stringify(refuse ? {} : { status }),
+      });
+      onChanged(await apiRequest<ClientOrder[]>('/orders'));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Não foi possível atualizar o pedido.');
+    } finally {
+      setBusy('');
+    }
+  }
+
+  return <div className="merchant-order-list">
+    {refusing && <ConfirmDialog title="Recusar pedido?"
+      description={'O pedido ' + refusing.displayId + ' será encerrado e o cliente verá a recusa.'}
+      confirmLabel="Recusar pedido" cancelLabel="Voltar" destructive
+      onConfirm={() => void advance(refusing, 'refused')} onCancel={() => setRefusing(null)} />}
+    {error&&<p className="inline-alert">{error}</p>}{orders.map(o=><Card className="merchant-order-card" key={o.id}><div className="merchant-order-card__top"><div><span className="eyebrow">{o.displayId} · {formatDate(o.createdAt)}</span><h3>{o.customerName||'Cliente'}</h3></div><span className={'merchant-status merchant-status--'+o.status}>{statusName[o.status]}</span></div><div className="merchant-order-details"><div><strong>Itens</strong>{o.items.map(i=><p key={i.id}>{i.quantity} × {i.name}</p>)}</div><div><strong>Entrega</strong><p>{o.address.street}, {o.address.number} · {o.address.district}, {o.address.city}</p><strong>Pagamento</strong><p>{o.paymentAgreement==='agree_with_establishment'?'A combinar com o estabelecimento':'No ato da entrega'}</p></div><div><strong>Total</strong><p>{formatBRL(o.totalCents)}</p></div></div><details className="merchant-history"><summary>Histórico do pedido</summary>{o.events.map((ev,i)=><p key={i}>{statusName[ev.status]} · {formatDate(ev.occurredAt)} · {ev.responsible}</p>)}</details>
+    {nextStatus[o.status] && <Button onClick={() => void advance(o, nextStatus[o.status])} disabled={!!busy}>
+      {busy === o.id ? 'Salvando…' : 'Avançar para ' + statusName[nextStatus[o.status]]}
+    </Button>}
+    {o.status === 'received' && <Button variant="quiet" disabled={!!busy} onClick={() => setRefusing(o)}>
+      Recusar pedido
+    </Button>}
+  </Card>)}</div>;
+}
 
 export function MerchantOrders(){const[orders,setOrders]=useState<ClientOrder[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('');useEffect(()=>{apiRequest<ClientOrder[]>('/orders').then(setOrders).catch(e=>setError(e.message)).finally(()=>setLoading(false));},[]);const[filter,setFilter]=useState('all');const filtered=filter==='all'?orders:orders.filter(o=>o.status===filter);return <><div className="merchant-page-title"><span className="eyebrow">OPERAÇÃO</span><h1>Pedidos</h1><p>Consulte seus pedidos e atualize o andamento para manter o cliente informado.</p></div><div className="merchant-filters"><label>Filtrar por etapa<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Todos</option>{Object.entries(statusName).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label><button onClick={()=>{setLoading(true);apiRequest<ClientOrder[]>('/orders').then(setOrders).catch(e=>setError(e.message)).finally(()=>setLoading(false));}}>Atualizar lista</button></div>{error&&<p className="inline-alert">{error}</p>}{loading?<p>Carregando pedidos…</p>:filtered.length?<OrderList orders={filtered} onChanged={setOrders}/>:<EmptyState title="Nenhum pedido nesta etapa" description="Os pedidos que chegarem à sua loja serão listados aqui."/>}</>}
 

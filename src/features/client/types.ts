@@ -65,6 +65,7 @@ export type OrderStatus =
   | 'preparing'
   | 'out_for_delivery'
   | 'delivered'
+  | 'refused'
   | 'cancelled';
 
 export type PaymentAgreement = 'at_delivery' | 'agree_with_establishment';

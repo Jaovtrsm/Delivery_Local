@@ -77,8 +77,8 @@ export function OrdersPage() {
   const navigate = useNavigate();
   const [pendingStore, setPendingStore] = useState<ClientOrder | null>(null);
   const [notice, setNotice] = useState('');
-  const active = state.orders.filter((order) => !['delivered', 'cancelled'].includes(order.status));
-  const previous = state.orders.filter((order) => ['delivered', 'cancelled'].includes(order.status));
+  const active = state.orders.filter((order) => !['delivered', 'cancelled', 'refused'].includes(order.status));
+  const previous = state.orders.filter((order) => ['delivered', 'cancelled', 'refused'].includes(order.status));
   const reviewedOrderIds = new Set(state.reviews.map((review) => review.orderId));
   function reorder(order: ClientOrder, replace = false) {
     const result = reorderOrder(order.id, replace);
@@ -102,6 +102,16 @@ export function OrderTrackingPage() {
   const { orderId = '' } = useParams();
   const { state, cancelReceivedOrder, requestPreparationCancellation } = useClient();
   const [dialog, setDialog] = useState(false);
+  const [changeError, setChangeError] = useState('');
+  async function changeOrder(operation: () => Promise<boolean>) {
+    setDialog(false);
+    setChangeError('');
+    try {
+      if (!await operation()) setChangeError('O pedido não está mais nessa etapa.');
+    } catch (error) {
+      setChangeError(error instanceof Error ? error.message : 'Não foi possível atualizar o pedido.');
+    }
+  }
   const order = state.orders.find((item) => item.id === orderId);
   if (!order) return <Container className="page-shell"><EmptyState title="Pedido não encontrado" description="Este pedido não aparece no histórico salvo neste navegador." action={<Link to="/pedidos">Ver meus pedidos</Link>} /></Container>;
   const store = findEstablishment(order.establishmentId);
@@ -112,15 +122,16 @@ export function OrderTrackingPage() {
       <PageTitle eyebrow={order.establishmentName} title="Seu pedido, de pertinho"><p>Pedido {order.displayId} · {formatDate(order.createdAt)}</p></PageTitle>
       <div className="tracking-layout">
         <div className="tracking-main">
-          <Card className="tracking-card"><span className="eyebrow">Status do pedido</span><h2 className="tracking-current">{getStatusLabel(order.status)}</h2><p className="tracking-updated">Atualizado em {formatDate(order.statusUpdatedAt)}</p>{store && order.status !== 'delivered' && order.status !== 'cancelled' && <div className="eta-notice eta-notice--compact"><Icon name="clock" /><div><span className="eyebrow">Previsão demonstrativa</span><strong>{store.deliveryMin}–{store.deliveryMax} min</strong></div></div>}<StatusTimeline order={order} /><p className="demo-disclaimer">Atualizações simuladas localmente; não há rastreamento em tempo real.</p></Card>
-          {order.status === 'received' && <Card className="cancel-box"><h2>Precisa cancelar?</h2><p>Enquanto recebido, você pode solicitar o cancelamento demonstrativo.</p><Button variant="quiet" onClick={() => setDialog(true)}>Cancelar pedido</Button></Card>}
-          {order.status === 'preparing' && <Card className="cancel-box"><h2>Solicitação de cancelamento</h2>{order.cancellationRequestAt ? <p role="status">Solicitação registrada e aguardando avaliação do estabelecimento. O resultado não é automático.</p> : <><p>O estabelecimento avaliará a solicitação. O pedido não será cancelado automaticamente.</p><Button variant="secondary" onClick={() => requestPreparationCancellation(order.id)}>Solicitar avaliação</Button></>}</Card>}
+          <Card className="tracking-card"><span className="eyebrow">Status do pedido</span><h2 className="tracking-current">{getStatusLabel(order.status)}</h2><p className="tracking-updated">Atualizado em {formatDate(order.statusUpdatedAt)}</p>{store && order.status !== 'delivered' && order.status !== 'cancelled' && order.status !== 'refused' && <div className="eta-notice eta-notice--compact"><Icon name="clock" /><div><span className="eyebrow">Previsão demonstrativa</span><strong>{store.deliveryMin}–{store.deliveryMax} min</strong></div></div>}<StatusTimeline order={order} /><p className="demo-disclaimer">O andamento é atualizado periodicamente.</p></Card>
+          {changeError && <p role="alert">{changeError}</p>}
+          {order.status === 'received' && <Card className="cancel-box"><h2>Precisa cancelar?</h2><p>Enquanto recebido, você pode cancelar o pedido.</p><Button variant="quiet" onClick={() => setDialog(true)}>Cancelar pedido</Button></Card>}
+          {order.status === 'preparing' && <Card className="cancel-box"><h2>Solicitação de cancelamento</h2>{order.cancellationRequestAt ? <p role="status">Solicitação registrada e aguardando avaliação do estabelecimento. O resultado não é automático.</p> : <><p>O estabelecimento avaliará a solicitação. O pedido não será cancelado automaticamente.</p><Button variant="secondary" onClick={() => void changeOrder(() => requestPreparationCancellation(order.id))}>Solicitar avaliação</Button></>}</Card>}
           {order.status === 'out_for_delivery' && <p className="cancel-guidance">O pedido saiu para entrega. Não há cancelamento automático; procure o estabelecimento para tentar um acordo.</p>}
           {order.status === 'delivered' && <Link className="button button--secondary review-cta" to={'/avaliar/' + order.id}>Avaliar pedido <Icon name="star" /></Link>}
         </div>
         <aside className="tracking-aside"><Card className="order-summary-card"><span className="eyebrow">Seu pedido</span><h2>{order.establishmentName}</h2><p className="order-summary-card__id">{order.displayId}</p><div className="order-summary-card__items">{order.items.map((item) => <div className="checkout-line" key={item.id}><span>{item.quantity} × {item.name}</span><strong>{formatBRL((item.unitPriceCents + item.addOns.reduce((sum, addon) => sum + addon.priceCents, 0)) * item.quantity)}</strong></div>)}</div><div className="summary-row"><span>Entrega</span><strong>{formatBRL(order.deliveryFeeCents)}</strong></div><div className="summary-row summary-total"><span>Total</span><strong>{formatBRL(order.totalCents)}</strong></div><span className="eyebrow order-summary-card__address-label">Entregar em</span><p>{order.address.street}, {order.address.number} · {order.address.district}, {order.address.city}</p><div className="payment-note-small">{order.paymentAgreement === 'agree_with_establishment' ? 'Pagamento a combinar com o estabelecimento.' : 'Pagamento no ato da entrega.'}</div></Card></aside>
       </div>
-      {dialog && <ConfirmDialog title="Cancelar pedido?" description="O pedido recebido será marcado como cancelado nesta demonstração. A regra é aplicada apenas ao estado atual." confirmLabel="Confirmar cancelamento" cancelLabel="Manter pedido" destructive onCancel={() => setDialog(false)} onConfirm={() => { cancelReceivedOrder(order.id); setDialog(false); }} />}
+      {dialog && <ConfirmDialog title="Cancelar pedido?" description="O pedido recebido será marcado como cancelado se ainda não tiver entrado em preparo." confirmLabel="Confirmar cancelamento" cancelLabel="Manter pedido" destructive onCancel={() => setDialog(false)} onConfirm={() => void changeOrder(() => cancelReceivedOrder(order.id))} />}
     </Container>
   );
 }

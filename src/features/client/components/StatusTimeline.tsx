@@ -8,6 +8,7 @@ const labels: Record<OrderStatus, string> = {
   out_for_delivery: 'Saiu para entrega',
   delivered: 'Entregue',
   cancelled: 'Cancelado',
+  refused: 'Recusado pela loja',
 };
 
 export function getStatusLabel(status: OrderStatus) {
@@ -15,6 +16,11 @@ export function getStatusLabel(status: OrderStatus) {
 }
 
 export function StatusTimeline({ order }: { order: ClientOrder }) {
+  if (order.status === 'refused') {
+    return <div className="status-cancelled" role="status">
+      <strong>O estabelecimento recusou este pedido antes do preparo.</strong>
+    </div>;
+  }
   if (order.status === 'cancelled') {
     return (
       <div className="status-cancelled" role="status">
