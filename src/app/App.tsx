@@ -7,9 +7,11 @@ import {
   AddressBookPage, AddressFormPage, ProfilePage, PersonalDataPage, FavoritesPage,
   NotificationsPage, LoginPage, CreateAccountPage, PasswordRecoveryPage, ConnectionErrorPage,
 } from '../features/client/AccountPages';
+import { MerchantEntry } from '../features/merchant/MerchantPages';
 
 export default function App() {
   return <BrowserRouter><ClientProvider><Routes>
+    <Route path="/lojista/*" element={<MerchantEntry/>} />
     <Route element={<ClientLayout />}>
       <Route path="/" element={<HomePage />} />
       <Route path="/buscar" element={<SearchPage />} />

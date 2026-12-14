@@ -10,6 +10,7 @@ import './styles/global.css';
 import './styles/components.css';
 import './styles/validation-page.css';
 import './styles/client.css';
+import './styles/merchant.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <StrictMode>

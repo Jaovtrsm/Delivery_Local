@@ -1,33 +1,66 @@
-# Pertô
+# Pertô — delivery local
 
-Fundação do front-end para a plataforma web responsiva de delivery local.
+Plataforma web responsiva para clientes e pequenos estabelecimentos. A interface mantém a identidade, componentes, telas e dados de demonstração existentes na base do projeto; os fluxos de conta, catálogo, pedidos e gestão do estabelecimento usam uma API REST local.
 
 ## Requisitos
 
-- Node.js compatível com Vite 6.
-- npm.
+- Node.js 24 ou superior (usa `node:sqlite`, módulo integrado ao Node).
+- npm (ou pnpm).
 
-## Comandos
+## Executar no IntelliJ ou VS Code
 
-```sh
+```powershell
 npm.cmd install
-npm.cmd run dev
-npm.cmd run typecheck
-npm.cmd run build
-npm.cmd run preview
+npm.cmd run dev:full
 ```
 
-No PowerShell deste ambiente, use `npm.cmd` porque a política local bloqueia `npm.ps1`.
+Abra o endereço local exibido pelo Vite, normalmente `http://127.0.0.1:5173`. `dev:full` inicia a interface Vite e a API Node.js; a API usa a porta 3001 e o Vite encaminha `/api` para ela. Para executar em duas janelas de terminal, use `npm.cmd run api` e `npm.cmd run dev`.
+
+Na primeira inicialização a API cria `data/delivery-local.sqlite` e contas demonstrativas. A senha inicial dos perfis de demonstração é `PertoDemo2026!`; troque-a por `DEMO_PASSWORD` antes da primeira inicialização. A senha só é usada para o seed inicial, e as contas existentes não são redefinidas em inicializações seguintes.
+
+Contas de cliente e loja para demonstração:
+
+| Perfil | E-mail |
+| --- | --- |
+| Cliente | `cliente@perto.local` |
+| Quintal Burger | `loja.quintal-burger@perto.local` |
+| Forno da Vila | `loja.forno-da-vila@perto.local` |
+| Sabor da Terra | `loja.sabor-da-terra@perto.local` |
+| Verde & Grão | `loja.verde-grao@perto.local` |
+
+Para usar o serviço fora do modo de demonstração, configure `JWT_SECRET` para um segredo aleatório longo e defina `NODE_ENV=production`. Não use as contas nem a senha demonstrativa em uma publicação pública.
+
+## Funcionalidades
+
+- Cliente: conta e login, catálogo, pesquisa e filtros, favoritos, produto e adicionais, sacola de um estabelecimento, endereços, pedido, histórico e acompanhamento.
+- Pagamento: escolher pagamento no ato da entrega ou combinar diretamente com o estabelecimento. A plataforma não cobra nem processa pagamentos e não tem chat.
+- Estabelecimento: acesso por conta vinculada, resumo, lista de pedidos, atualização sequencial de status, histórico, CRUD de produtos, disponibilidade e estado aberto/fechado.
+- API: catálogo público, sessão de usuário, registro e login, pedidos por perfil, status e operações de produtos vinculadas ao lojista.
+- Dados: SQLite relacional local; senha protegida com scrypt, cookie de sessão HttpOnly e SameSite, acesso de pedidos limitado por perfil e estabelecimento.
+
+## Rotas da API
+
+- `GET /api/health`
+- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
+- `GET /api/establishments`, `GET /api/products?establishmentId=...`
+- `GET /api/orders`, `POST /api/orders`, `GET /api/orders/:id`
+- `PATCH /api/orders/:id/status`, `PATCH /api/orders/:id/cancel`, `PATCH /api/orders/:id/cancellation-request`
+- `GET /api/merchant/profile`, `PATCH /api/merchant/profile`
+- `GET /api/merchant/products`, `POST /api/merchant/products`, `PATCH /api/merchant/products/:id`, `DELETE /api/merchant/products/:id`
+
+O pedido é verificado e calculado no servidor. A exclusão de produto o retira do catálogo sem apagar itens históricos de pedidos. O status guarda data, hora e responsável.
 
 ## Estrutura
 
-- `src/app/` — aplicação e rotas.
-- `src/components/ui/` — componentes compartilhados.
-- `src/features/` — áreas de cliente, estabelecimento e administração da plataforma.
-- `src/data/mock/` — dados fictícios para demonstração local.
-- `src/services/` — fronteira preparada para futuros adaptadores de API.
-- `src/styles/` — tokens e estilos reutilizáveis.
-- `src/assets/` — logo e recursos locais.
-- `docs/` — documentação do Projeto Integrador.
+- `src/app/` e `src/features/` — interface React e fluxos do cliente e lojista.
+- `src/services/` — chamadas REST e armazenamento local de preferências/endereço.
+- `api/server.mjs` — API REST e inicialização do banco SQLite.
+- `data/delivery-local.sqlite` — banco local criado ao iniciar, ignorado pelo Git.
+- `docs/` — especificação, referências visuais e relatórios do projeto.
 
-A rota inicial apresenta a tela de validação da identidade visual e dos componentes. Esta etapa não implementa regras de negócio, autenticação real, API, banco de dados, e-mail ou pagamentos.
+## Limitações desta versão
+
+- Banco em arquivo local, pensado para execução e apresentação do MVP; publicação multiusuário precisa de banco e infraestrutura gerenciada.
+- O acesso do estabelecimento é criado por seed para os quatro estabelecimentos demonstrativos; cadastro público de novos lojistas e administração de plataforma ficam fora desta versão.
+- Recuperação de senha por e-mail, notificações externas, pagamentos online, chat e rastreamento GPS não são implementados.
+- Avaliações, favoritos e endereços do cliente ainda ficam no navegador; pedidos, produtos e sessões ficam no banco local.

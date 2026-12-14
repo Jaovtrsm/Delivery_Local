@@ -8,7 +8,8 @@ import {
 } from 'react';
 import { findEstablishment, findProduct } from '../../data/mock/establishments';
 import { loadClientState, saveClientState } from '../../services/clientStorage';
-import { advanceMockOrder, createMockOrder } from '../../services/mockOrderService';
+import { apiRequest, mapApiEstablishment, type ApiEstablishment, type ApiUser } from '../../services/api';
+import { establishments } from '../../data/mock/establishments';
 import type {
   AddOn,
   ClientOrder,
@@ -41,15 +42,15 @@ type ClientContextValue = {
   addAddress: (address: Omit<DeliveryAddress, 'id'>) => string;
   updateAddress: (addressId: string, address: Omit<DeliveryAddress, 'id'>) => void;
   removeAddress: (addressId: string) => void;
-  createOrder: () => ClientOrder | null;
-  cancelReceivedOrder: (orderId: string) => boolean;
-  requestPreparationCancellation: (orderId: string) => boolean;
+  createOrder: (paymentAgreement?: ClientOrder['paymentAgreement']) => Promise<ClientOrder | null>;
+  cancelReceivedOrder: (orderId: string) => Promise<boolean>;
+  requestPreparationCancellation: (orderId: string) => Promise<boolean>;
   reorderOrder: (orderId: string, replaceEstablishment?: boolean) => AddToCartResult | 'incomplete';
   addReview: (orderId: string, stars: number, comment: string) => boolean;
   markNotificationRead: (notificationId: string) => void;
   updateProfile: (profile: ClientProfile) => void;
-  signInDemo: (email: string) => void;
-  createDemoAccount: (profile: ClientProfile) => void;
+  signInDemo: (email: string, password: string) => Promise<void>;
+  createDemoAccount: (profile: ClientProfile, password: string) => Promise<void>;
   signOutDemo: () => void;
   toggleFavorite: (establishmentId: string) => void;
 };
@@ -70,26 +71,42 @@ function newId(prefix: string) {
 
 export function ClientProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<ClientState>(loadClientState);
+  const [catalogError, setCatalogError] = useState(false);
 
   useEffect(() => {
     saveClientState(state);
   }, [state]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      setState((current) => {
-        let changed = false;
-        const orders = current.orders.map((order) => {
-          const progressed = advanceMockOrder(order);
-          if (progressed !== order) changed = true;
-          return progressed;
-        });
-        return changed ? { ...current, orders } : current;
-      });
-    }, 5_000);
-
-    return () => window.clearInterval(timer);
+    let live = true;
+    const refreshCatalog = () => apiRequest<ApiEstablishment[]>('/establishments').then((items) => {
+      if (!live) return;
+      const mapped = items.map(mapApiEstablishment);
+      establishments.splice(0, establishments.length, ...mapped);
+      setCatalogError(false);
+      setState((current) => ({ ...current }));
+    }).catch(() => { if (live) setCatalogError(true); });
+    void refreshCatalog();
+    const timer = window.setInterval(refreshCatalog, 15_000);
+    apiRequest<{ user: ApiUser | null }>('/auth/me').then(({ user }) => {
+      if (!live) return;
+      if (user?.role === 'customer') setState((current) => ({ ...current, signedIn: true, profile: { name: user.name, email: user.email, phone: user.phone } }));
+      else setState((current) => current.signedIn ? { ...current, signedIn: false } : current);
+    }).catch(() => undefined);
+    return () => { live = false; window.clearInterval(timer); };
   }, []);
+
+  useEffect(() => {
+    if (!state.signedIn) return;
+    let live = true;
+    const refresh = () => apiRequest<ClientOrder[]>('/orders').then((remote) => {
+      if (!live) return;
+      setState((current) => ({ ...current, orders: [...remote, ...current.orders.filter((order) => order.simulation)] }));
+    }).catch(() => undefined);
+    void refresh();
+    const timer = window.setInterval(refresh, 5_000);
+    return () => { live = false; window.clearInterval(timer); };
+  }, [state.signedIn]);
 
   const selectedAddress = state.addresses.find((address) => address.id === state.selectedAddressId);
   const cartEstablishment = state.cartEstablishmentId
@@ -226,23 +243,20 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     });
   }
 
-  function createOrder() {
+  async function createOrder(paymentAgreement: ClientOrder['paymentAgreement'] = 'at_delivery') {
     const establishment = state.cartEstablishmentId
       ? findEstablishment(state.cartEstablishmentId)
       : undefined;
     const address = state.addresses.find((item) => item.id === state.selectedAddressId);
     if (!establishment || !address || state.cartItems.length === 0) return null;
 
-    const subtotalCents = calculateSubtotal(state);
-    const order = createMockOrder({
+    if (!state.signedIn) return null;
+    const order = await apiRequest<ClientOrder>('/orders', { method: 'POST', body: JSON.stringify({
       establishmentId: establishment.id,
-      establishmentName: establishment.name,
-      deliveryFeeCents: establishment.deliveryFeeCents,
-      address: { ...address },
-      items: state.cartItems.map((item) => ({ ...item, addOns: [...item.addOns] })),
-      subtotalCents,
-      totalCents: subtotalCents + establishment.deliveryFeeCents,
-    });
+      address,
+      paymentAgreement: paymentAgreement ?? 'at_delivery',
+      items: state.cartItems.map((item) => ({ productId: item.productId, quantity: item.quantity, addOns: item.addOns, note: item.note })),
+    }) });
 
     setState((current) => ({
       ...current,
@@ -253,9 +267,15 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     return order;
   }
 
-  function cancelReceivedOrder(orderId: string) {
+  async function cancelReceivedOrder(orderId: string) {
     const canCancel = state.orders.some((order) => order.id === orderId && order.status === 'received');
     if (!canCancel) return false;
+    const existing = state.orders.find((order) => order.id === orderId);
+    if (existing && !existing.simulation) {
+      const updated = await apiRequest<ClientOrder>(`/orders/${orderId}/cancel`, { method: 'PATCH' });
+      setState((current) => ({ ...current, orders: current.orders.map((order) => order.id === orderId ? updated : order) }));
+      return true;
+    }
     setState((current) => ({
       ...current,
       orders: current.orders.map((order) => {
@@ -279,9 +299,15 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     return true;
   }
 
-  function requestPreparationCancellation(orderId: string) {
+  async function requestPreparationCancellation(orderId: string) {
     const canRequest = state.orders.some((order) => order.id === orderId && order.status === 'preparing' && !order.cancellationRequestAt);
     if (!canRequest) return false;
+    const existing = state.orders.find((order) => order.id === orderId);
+    if (existing && !existing.simulation) {
+      const updated = await apiRequest<ClientOrder>(`/orders/${orderId}/cancellation-request`, { method: 'PATCH' });
+      setState((current) => ({ ...current, orders: current.orders.map((order) => order.id === orderId ? updated : order) }));
+      return true;
+    }
     setState((current) => ({
       ...current,
       orders: current.orders.map((order) => {
@@ -363,19 +389,19 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     setState((current) => ({ ...current, profile }));
   }
 
-  function signInDemo(email: string) {
-    setState((current) => ({
-      ...current,
-      signedIn: true,
-      profile: { ...current.profile, email },
-    }));
+  async function signInDemo(email: string, password: string) {
+    const result = await apiRequest<{ user: ApiUser }>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
+    if (result.user.role !== 'customer') { void apiRequest('/auth/logout', { method: 'POST' }).catch(() => undefined); throw new Error('Use o acesso específico do estabelecimento.'); }
+    setState((current) => ({ ...current, signedIn: true, profile: { name: result.user.name, email: result.user.email, phone: result.user.phone } }));
   }
 
-  function createDemoAccount(profile: ClientProfile) {
+  async function createDemoAccount(profile: ClientProfile, password: string) {
+    await apiRequest<{ user: ApiUser }>('/auth/register', { method: 'POST', body: JSON.stringify({ ...profile, password }) });
     setState((current) => ({ ...current, profile, signedIn: true }));
   }
 
   function signOutDemo() {
+    void apiRequest('/auth/logout', { method: 'POST' }).catch(() => undefined);
     setState((current) => ({ ...current, signedIn: false }));
   }
 
@@ -419,7 +445,10 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     [state, selectedAddress, cartEstablishment, cartSubtotalCents, cartTotalCents],
   );
 
-  return <ClientContext.Provider value={value}>{children}</ClientContext.Provider>;
+  return <ClientContext.Provider value={value}>
+    {catalogError && <p role="alert">Não foi possível atualizar o catálogo. Verifique sua conexão.</p>}
+    {children}
+  </ClientContext.Provider>;
 }
 
 export function useClient() {

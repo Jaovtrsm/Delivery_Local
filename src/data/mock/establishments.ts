@@ -1,6 +1,8 @@
 import type { Establishment } from '../../features/client/types';
 
-export const establishments: Establishment[] = [
+// O catálogo ativo é preenchido pela API. As amostras originais são só referência.
+export const establishments: Establishment[] = [];
+export const demoEstablishments: Establishment[] = [
   {
     id: 'quintal-burger',
     name: 'Quintal Burger',

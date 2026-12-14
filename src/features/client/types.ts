@@ -67,6 +67,8 @@ export type OrderStatus =
   | 'delivered'
   | 'cancelled';
 
+export type PaymentAgreement = 'at_delivery' | 'agree_with_establishment';
+
 export type OrderEvent = {
   status: OrderStatus;
   occurredAt: string;
@@ -77,6 +79,7 @@ export type OrderEvent = {
 export type ClientOrder = {
   id: string;
   displayId: string;
+  customerName?: string;
   establishmentId: string;
   establishmentName: string;
   deliveryFeeCents: number;
@@ -84,6 +87,7 @@ export type ClientOrder = {
   items: CartItem[];
   subtotalCents: number;
   totalCents: number;
+  paymentAgreement?: PaymentAgreement;
   status: OrderStatus;
   createdAt: string;
   statusUpdatedAt: string;
