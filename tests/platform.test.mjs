@@ -102,3 +102,32 @@ test('cadastro, isolamento, revisão, decisões concorrentes e persistência', a
   assert.deepEqual(item.history.map(h => h.status),['approved','rejected']);
   assert.ok(item.history.every(h => h.reviewerId && Date.parse(h.decided)));
 });
+
+for (const mode of ['captured','fail']) test('notificações e transporte ' + mode, async t => {
+  const { post, login, request, main, mail, db } = await setup(t,{ MAIL_MODE:mode });
+  await post(mine,201,'',shop);
+  await post(mine,201,'',{ ...shop,...person('other'),document:'11222333000181' });
+  const first = await login('shop');
+  const other = await login('other');
+  const [{ applicant }] = (await request('GET',mine,200,first)).data;
+  const body = { applicant,status:'rejected',revision:1,reason:'Revisar' };
+  await post(panel,200,main,body);
+  await post(panel,409,main,body);
+  const owner = await login('shop');
+  const path = 'notifications';
+  const [notice] = (await request('GET',path,200,owner)).data;
+  assert.match(notice.content,/Revisar/);
+  assert.equal(notice.read_at,null);
+  await request('GET',path,401);
+  await request('GET',path,403,main);
+  assert.deepEqual((await request('GET',path,200,other)).data,[]);
+  await request('PATCH',path,404,other,{decision:notice.decision});
+  await request('PATCH',path,200,owner,{decision:notice.decision});
+  assert.ok((await request('GET',path,200,first)).data[0].read_at);
+  assert.deepEqual(db.prepare('SELECT result FROM mail_attempts').all().map(r=>r.result),[mode==='fail'?'failed':'captured']);
+  assert.equal(mail.length, mode==='fail'?0:1);
+  if (mail.length) {
+    assert.equal(mail[0].to,shop.email);
+    assert.match(mail[0].text,/rejeitado/);
+  }
+});

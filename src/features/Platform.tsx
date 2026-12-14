@@ -61,6 +61,7 @@ export function Platform({ applicant = false }: { applicant?: boolean }) {
         <p>{user?.name} · {applicant ? 'Estabelecimento' : user?.principal ? 'Administrador principal' : 'Administrador'}</p>
         <ActionForm label="Sair" submit={async () => { await write('/auth/logout', {}); location.reload(); }}>{null}</ActionForm>
         {user?.role === 'merchant' && <Link to="/lojista">Abrir painel da loja</Link>}
+        {!admin && <Inbox />}
         <Applications admin={admin} />
         {user?.principal && <Card><h2>Novo administrador</h2>
           <ActionForm label="Criar administrador" submit={async data => {
@@ -145,4 +146,24 @@ function Applications({ admin }: { admin: boolean }) {
       {!admin && item.status !== 'approved' && <ShopForm item={item} />}
     </div>)}
   </section>;
+}
+
+function Inbox() {
+  type Notice = { decision: number; content: string; created: string; read_at: string | null };
+  const [messages, setMessages] = useState<Notice[]>([]);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    apiRequest<Notice[]>('/notifications').then(setMessages).catch(e => setError(e.message));
+  }, []);
+  return <Card><h2>Notificações</h2>
+    {error && <p role="alert">{error}</p>}
+    {messages.map(m => <article key={m.decision} style={{ overflowWrap: 'anywhere' }}>
+      <small>{new Date(m.created).toLocaleString('pt-BR')} · {m.read_at ? 'Lida' : 'Nova'}</small>
+      <p>{m.content}</p>
+      {!m.read_at && <ActionForm label="Marcar como lida" submit={async () => {
+        await write('/notifications', { decision: m.decision }, 'PATCH');
+        setMessages(old => old.map(n => n === m ? { ...n, read_at: new Date().toISOString() } : n));
+      }}>{null}</ActionForm>}
+    </article>)}
+  </Card>;
 }

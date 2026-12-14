@@ -1519,6 +1519,58 @@
           }
         }
       }
+    },
+    "/notifications": {
+      "get": {
+        "summary": "Notificações do titular (solicitante ou lojista)",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso"
+          },
+          "default": {
+            "description": "Erro JSON em error"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Marcar notificação própria como lida",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso"
+          },
+          "default": {
+            "description": "Erro JSON em error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "decision"
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

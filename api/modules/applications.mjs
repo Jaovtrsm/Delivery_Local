@@ -1,3 +1,4 @@
+import { deliver } from './mail.mjs';
 import { randomUUID } from 'node:crypto';
 import { db, rows } from '../database/connection.mjs';
 import { fail, send } from '../http.mjs';
@@ -95,7 +96,7 @@ export function decide({ session, body, res }) {
   if (!['approved','rejected'].includes(status)) fail(400,'Decisão inválida.');
   const reason = status === 'rejected' ? text(body.reason,500) : null;
   const decided = new Date().toISOString();
-  transaction(() => {
+  const message = transaction(() => {
     const row = db.prepare(`UPDATE applications SET status=?, revision=revision+1
       WHERE applicant=? AND status='pending' AND revision=? RETURNING store`).get(status,applicant,revision(body));
     if (!row) changed();
@@ -107,8 +108,27 @@ export function decide({ session, body, res }) {
       if (!db.prepare("UPDATE users SET establishment_id=?,role='merchant' WHERE id=? AND role='applicant'")
         .run(id,applicant).changes) changed();
     }
-    db.prepare('INSERT INTO decisions(applicant,reviewer,decided,revision,status,reason) VALUES(?,?,?,?,?,?)')
+    const { lastInsertRowid } = db.prepare('INSERT INTO decisions(applicant,reviewer,decided,revision,status,reason) VALUES(?,?,?,?,?,?)')
       .run(applicant,session.sub,decided,body.revision,status,reason);
+    const content = status === 'approved' ? 'Cadastro aprovado. Entre no painel da sua loja.' :
+      'Cadastro rejeitado. Corrija e reenvie. Motivo: ' + reason;
+    db.prepare('INSERT INTO notifications(decision,recipient,type,content,created) VALUES(?,?,?,?,?)')
+      .run(lastInsertRowid,applicant,status,content,decided);
+    const { email } = db.prepare('SELECT email FROM users WHERE id=?').get(applicant);
+    return { email, lastInsertRowid };
   });
-  send(res,200,{ status });
+  send(res,200,{ status, notification: 'created' });
+  void deliver('decision',message.email,'Pertô · Cadastro de estabelecimento',
+    (status === 'approved' ? 'Cadastro aprovado.' : 'Cadastro rejeitado.') +
+    ' Consulte os detalhes na área de cadastro do estabelecimento.',message.lastInsertRowid);
+}
+
+export function inbox({ session, res, req, body }) {
+  if (req.method === 'GET') return send(res,200,rows(`SELECT decision,type,content,created,read_at
+    FROM notifications WHERE recipient=? ORDER BY decision DESC`,session.sub));
+  if (!Number.isSafeInteger(body.decision)) fail(400,'Identificador inválido.');
+  const result = db.prepare('UPDATE notifications SET read_at=coalesce(read_at,?) WHERE decision=? AND recipient=?')
+    .run(new Date().toISOString(),body.decision,session.sub);
+  if (!result.changes) fail(404,'Notificação não encontrada.');
+  send(res,200,{ ok:true });
 }

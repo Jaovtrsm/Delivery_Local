@@ -1,4 +1,4 @@
-import { apply, mine, edit, review, decide } from './modules/applications.mjs';
+import { inbox, apply, mine, edit, review, decide } from './modules/applications.mjs';
 import { createAdmin } from './modules/platform.mjs';
 import { addresses } from './modules/addresses.mjs';
 import { send, readBody, checkOrigin, handleError, fail, servePage } from './http.mjs';
@@ -11,8 +11,10 @@ const merchant = ['merchant'];
 const either = [...customer, ...merchant];
 // Uma rota é pública somente quando declarada com lista vazia.
 const admins = ['platform_admin'];
+const stores = ['applicant','merchant'];
 const routes = {
-  applications: { POST: [[], apply], GET: [['applicant','merchant'], mine], PATCH: [['applicant'], edit] },
+  notifications: { GET: [stores,inbox], PATCH: [stores,inbox] },
+  applications: { POST: [[], apply], GET: [stores, mine], PATCH: [['applicant'], edit] },
   'admin/applications': { GET: [admins, review], POST: [admins, decide] },
   'admin/accounts': { POST: [admins, createAdmin] },
   health: { GET: [[], ({ res }) => send(res, 200, { status: 'ok', database: 'sqlite' })] },

@@ -46,7 +46,7 @@ test('Fase 1 com WAL: backup consistente, recusa comprovada, ambiguidade e reexe
     copy.close();
   }
   verify(db);
-  assert.deepEqual(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map(r => r.version), [1,2,3,4,5,6]);
+  assert.deepEqual(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all().map(r => r.version), [1,2,3,4,5,6,7]);
   const migrated = snapshot(db);
   assert.deepEqual(migrated.map(rows => rows.length), original.map(rows => rows.length));
   assert.equal(migrated[3].find(o => o.id === 'refused').status, 'refused');

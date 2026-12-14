@@ -19,9 +19,11 @@ export async function launch(mode = 'test', existing, options = {}) {
   // Só o processo filho de teste usa um relógio fixo para forçar colisões.
   const args = mode === 'test' ? ['--import', 'data:text/javascript,Date.now%3D()%3D%3E1800000000000'] : [];
   const child = spawn(process.execPath, [...args, 'api/server.mjs'], {
-    cwd: root, windowsHide: true,
+    cwd: root, windowsHide: true, stdio: ['ignore','pipe','pipe','ipc'],
     env: { SystemRoot: process.env.SystemRoot, API_PORT: '0', NODE_ENV: mode, APP_ORIGIN: 'https://app.example.invalid', DEMO_PASSWORD: password, ...options },
   });
+  const mail = [];
+  child.on('message', message => mail.push(message));
   const closed = once(child, 'close');
   let db;
   let errors = '';
@@ -53,7 +55,7 @@ export async function launch(mode = 'test', existing, options = {}) {
       assert.ok(allowed.includes(response.status), method + ' ' + path + ' HTTP ' + response.status + ' ' + (data.error || ''));
       return { data, headers: response.headers, status: response.status, cookie: response.headers.get('set-cookie')?.split(';')[0] };
     }
-    return { root, db, request, close, url };
+    return { mail, root, db, request, close, url };
   } catch (error) {
     await close();
     throw error;

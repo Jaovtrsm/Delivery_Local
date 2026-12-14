@@ -120,3 +120,16 @@ export function applications(db) {
     UNIQUE(applicant, revision)
   );`);
 }
+
+export function notifications(db) {
+  db.exec(`CREATE TABLE notifications(
+    decision INTEGER PRIMARY KEY REFERENCES decisions(id), recipient TEXT NOT NULL REFERENCES users(id),
+    type TEXT NOT NULL, content TEXT NOT NULL, created TEXT NOT NULL, read_at TEXT
+  );
+  CREATE INDEX inbox ON notifications(recipient,decision);
+  CREATE TABLE mail_attempts(
+    id INTEGER PRIMARY KEY, decision INTEGER UNIQUE REFERENCES decisions(id), kind TEXT NOT NULL,
+    started TEXT NOT NULL, finished TEXT, result TEXT NOT NULL DEFAULT 'pending'
+      CHECK(result IN ('pending','disabled','failed','captured','accepted'))
+  );`);
+}
