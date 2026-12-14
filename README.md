@@ -46,7 +46,7 @@ A V9 amplia tipos de evento e preserva os registros anteriores. Para uma base ex
 
 - [Especificação acadêmica](docs/ESPECIFICACAO_TECNICA_FINAL.md), [diagramas](docs/diagramas/) e [relatório](docs/RELATORIO_FINAL_MVP.md).
 - [Matriz de requisitos](docs/evidencias/MATRIZ_RF.md), [testes e aceite](docs/evidencias/README.md) e [implantação](docs/IMPLANTACAO.md).
-- Relatórios anteriores registram etapas históricas. Prevalecem os contratos e a configuração atuais.
+- O [relatório de 11/12/2026](docs/historico/RELATORIO_FINAL_MVP_2026-12-11.md) registra a etapa anterior. Prevalecem os contratos e a configuração atuais.
 
 ## Executar no IntelliJ ou VS Code
 
@@ -113,7 +113,7 @@ Os testes com node:test criam cópias da API em diretórios temporários própri
 - `GET /api/establishments`, `GET /api/products?establishmentId=...`
 - `GET /api/addresses`, `POST /api/addresses`, `PATCH /api/addresses/:id`, `DELETE /api/addresses/:id`. O checkout aceita o endereço completo ou o identificador salvo do titular.
 - `GET /api/orders`, `POST /api/orders`, `GET /api/orders/:id`
-- `PATCH /api/orders/:id/status`, `PATCH /api/orders/:id/cancel`, `PATCH /api/orders/:id/cancellation-request`, `PATCH /api/orders/:id/refuse`
+- `PATCH /api/orders/:id/status`, `PATCH /api/orders/:id/cancel`, `PATCH /api/orders/:id/cancellation-request`, `PATCH /api/orders/:id/cancellation-decision`, `PATCH /api/orders/:id/refuse`
 - `GET /api/merchant/profile`, `PATCH /api/merchant/profile`
 - `GET /api/merchant/products`, `POST /api/merchant/products`, `PATCH /api/merchant/products/:id`, `DELETE /api/merchant/products/:id`
 

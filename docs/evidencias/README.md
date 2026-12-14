@@ -2,6 +2,10 @@
 
 ## Verificações do executor
 
+Fase 7 fechada com 50 testes aprovados, zero falhas, cancelados, ignorados ou pendentes. Inclui dois novos testes de escuta e backup operacional com WAL. O teste HTTP com dist está em [implantação](../IMPLANTACAO.md). TypeScript e Vite com runner aprovados. O bloqueio do build padrão persistiu.
+
+### Evolução até a Fase 6
+
 Windows PowerShell, Node 26.13.1, npm 11.20.0, SQLite 3.54.1. Instalação isolada pelo lock e cache, 75 pacotes. Testes via npm.cmd test com API em loopback, usuários sintéticos, bancos descartáveis e IPC. O conjunto cresceu de 34 para 40, 41, 45 e 48 testes. Bateria da Fase 6 após inclusão dos contratos com 48 aprovados, zero falhas, cancelados, ignorados ou pendentes. npm.cmd run typecheck passou. npm.cmd run build parou ao carregar vite.config.ts no esbuild por acesso negado ao ancestral. node node_modules/vite/bin/vite.js build --configLoader runner passou. Os ensaios não medem carga, disponibilidade ou entrega externa.
 
 |Grupo|Como repetir|
@@ -38,5 +42,3 @@ Usar clone descartável sem data/ anterior, contas fictícias e sessões em perf
 - [ ] Conferir 360, 390, 430, 768 e 1280 px, zoom 200%, teclado, foco, Escape, retorno do foco, contraste, mensagens, campos longos e ausência de rolagem horizontal.
 - [ ] RF20 em captura privada de teste. Solicitar para conta existente e inexistente, abrir apenas o link mais novo, comparar senhas, conferir uso único, expiração, sessões anteriores e novo login. Sem transporte privado, executar o teste IPC e manter o aceite manual pendente.
 - [ ] Em rede autorizada, repetir em Node 24, npm audit, build padrão, Swagger UI e importação local do Postman. Entrega SMTP real exige configuração e destinatário confirmados separadamente.
-
-Fase 7 acrescentou dois testes de configuração de escuta e backup operacional com WAL, atingindo 50/50. O teste HTTP com dist está em [implantação](../IMPLANTACAO.md).
