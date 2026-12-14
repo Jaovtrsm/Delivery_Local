@@ -25,3 +25,19 @@ test('expurgo direcionado não importa o estado local sem titular', () => {
     delete globalThis.window;
   }
 });
+
+test('RF03 troca de loja só com confirmação, soma e limite sem perda da sacola', async () => {
+  const { addCartLine } = await import('../src/features/client/cart.ts');
+  const state = freshState();
+  const add = (shop, quantity, replace=false) => addCartLine(state, {
+    id: shop+'-produto', establishmentId: shop, available: true, priceCents: 1200,
+  }, quantity, '', [], replace, 'linha');
+  state.cartItems = add('A',1).items;
+  state.cartEstablishmentId = 'A';
+  assert.equal(add('A',19).items[0].quantity,20);
+  assert.equal(add('A',20).result,'limit');
+  assert.equal(add('B',1).result,'requires-establishment-switch');
+  assert.deepEqual(add('B',1,true).items.map(i=>i.productId),['B-produto']);
+  assert.equal(state.cartItems[0].productId,'A-produto');
+  assert.equal(state.cartItems[0].quantity,1);
+});

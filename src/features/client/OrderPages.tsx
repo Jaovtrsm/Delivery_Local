@@ -33,7 +33,7 @@ export function CartPage() {
           </Card>)}</div>
           <Link className="button button--secondary add-more-button" to={'/estabelecimentos/' + cartEstablishment.id}>Adicionar mais itens</Link>
         </div>
-        <Card className="summary-card"><span className="eyebrow">Confira os valores</span><h2>Resumo do pedido</h2><div className="summary-row"><span>Produtos</span><strong>{formatBRL(cartSubtotalCents)}</strong></div><div className="summary-row"><span>Entrega</span><strong>{formatBRL(cartEstablishment.deliveryFeeCents)}</strong></div><div className="summary-row summary-total"><span>Total</span><strong>{formatBRL(cartTotalCents)}</strong></div><p className="summary-demo">Taxa e valores fictícios para esta demonstração.</p><Link className="button button--primary button-block" to="/checkout">Continuar para entrega</Link></Card>
+        <Card className="summary-card"><span className="eyebrow">Confira os valores</span><h2>Resumo do pedido</h2><div className="summary-row"><span>Produtos</span><strong>{formatBRL(cartSubtotalCents)}</strong></div><div className="summary-row"><span>Entrega</span><strong>{formatBRL(cartEstablishment.deliveryFeeCents)}</strong></div><div className="summary-row summary-total"><span>Total</span><strong>{formatBRL(cartTotalCents)}</strong></div><p className="summary-demo">Os valores são conferidos no envio do pedido.</p><Link className="button button--primary button-block" to="/checkout">Continuar para entrega</Link></Card>
       </div>
     </Container>
   );
@@ -62,7 +62,7 @@ export function CheckoutPage() {
           <Card className="checkout-section"><span className="eyebrow">Estabelecimento</span><h2>{cartEstablishment.name}</h2>{state.cartItems.map((item) => <div className="checkout-line" key={item.id}><span>{item.quantity} × {item.name}</span><strong>{formatBRL((item.unitPriceCents + item.addOns.reduce((sum, addon) => sum + addon.priceCents, 0)) * item.quantity)}</strong></div>)}</Card>
           <Card className="checkout-section payment-choice"><span className="eyebrow">Pagamento</span><h2>Como você prefere pagar?</h2><label className="payment-option"><input type="radio" name="payment" value="at_delivery" checked={paymentAgreement === 'at_delivery'} onChange={() => setPaymentAgreement('at_delivery')} /><span><strong>No ato da entrega</strong><small>Pagamento feito diretamente ao entregador ou estabelecimento.</small></span></label><label className="payment-option"><input type="radio" name="payment" value="agree_with_establishment" checked={paymentAgreement === 'agree_with_establishment'} onChange={() => setPaymentAgreement('agree_with_establishment')} /><span><strong>A combinar com o estabelecimento</strong><small>O Pertô não processa pagamentos nem oferece chat.</small></span></label></Card>
         </div>
-        <Card className="summary-card"><span className="eyebrow">Seu pedido</span><h2>Resumo</h2><div className="summary-row"><span>Produtos</span><strong>{formatBRL(cartSubtotalCents)}</strong></div><div className="summary-row"><span>Entrega</span><strong>{formatBRL(cartEstablishment.deliveryFeeCents)}</strong></div><div className="summary-row summary-total"><span>Total</span><strong>{formatBRL(cartTotalCents)}</strong></div>{!state.signedIn && <p className="summary-demo">Entre ou crie uma conta para registrar seu pedido.</p>}{submitError && <p className="inline-alert" role="alert">{submitError}</p>}{state.signedIn ? <Button className="button-block" disabled={!selectedAddress || submitting} onClick={confirmOrder}>{submitting ? 'Registrando…' : 'Confirmar pedido'}</Button> : <Link className="button button--primary button-block" to="/entrar?returnTo=/checkout">Entrar para continuar</Link>}<p className="summary-demo">Pagamento combinado diretamente; nenhuma transação é processada pelo Pertô.</p></Card>
+        <Card className="summary-card"><span className="eyebrow">Seu pedido</span><h2>Resumo</h2><div className="summary-row"><span>Produtos</span><strong>{formatBRL(cartSubtotalCents)}</strong></div><div className="summary-row"><span>Entrega</span><strong>{formatBRL(cartEstablishment.deliveryFeeCents)}</strong></div><div className="summary-row summary-total"><span>Total</span><strong>{formatBRL(cartTotalCents)}</strong></div>{!state.signedIn && <p className="summary-demo">Entre ou crie uma conta para registrar seu pedido.</p>}{submitError && <p className="inline-alert" role="alert">{submitError}</p>}{state.signedIn ? <Button className="button-block" disabled={!selectedAddress || submitting} onClick={confirmOrder}>{submitting ? 'Registrando…' : 'Confirmar pedido'}</Button> : <Link className="button button--primary button-block" to="/entrar?returnTo=/checkout">Entrar para continuar</Link>}<p className="summary-demo">Pague diretamente à loja ou na entrega.</p></Card>
       </div>
     </Container>
   );
@@ -72,11 +72,19 @@ function OrderCard({ order, onReorder, hasReview }: { order: ClientOrder; onReor
   return <Card className="order-card"><Link className="order-card__main" to={'/pedidos/' + order.id}><div className="order-card__heading"><div><span className="eyebrow">{order.displayId}</span><h3>{order.establishmentName}</h3></div><Badge tone={order.status === 'delivered' ? 'success' : 'neutral'}>{getStatusLabel(order.status)}</Badge></div><p>{formatDate(order.createdAt)} · {order.items.reduce((total, item) => total + item.quantity, 0)} itens</p><strong>{formatBRL(order.totalCents)}</strong></Link><div className="order-card__actions"><Link to={'/pedidos/' + order.id}>Ver pedido</Link>{order.status === 'delivered' && <Link to={'/avaliar/' + order.id}>{hasReview ? 'Editar avaliação' : 'Avaliar pedido'}</Link>}<Button variant="secondary" onClick={() => onReorder(order)}><Icon name="refresh" size={17} /> Pedir novamente</Button></div></Card>;
 }
 
+function OrderLogin() {
+  return <Container className="page-shell narrow-page">
+    <EmptyState title="Entre para ver seus pedidos" description="Seu histórico fica oculto até você entrar."
+      action={<Link className="button button--primary" to={'/entrar?returnTo=' + encodeURIComponent(location.pathname)}>Entrar</Link>} />
+  </Container>;
+}
+
 export function OrdersPage() {
   const { state, reorderOrder } = useClient();
   const navigate = useNavigate();
   const [pendingStore, setPendingStore] = useState<ClientOrder | null>(null);
   const [notice, setNotice] = useState('');
+  if (!state.signedIn) return <OrderLogin />;
   const active = state.orders.filter((order) => !['delivered', 'cancelled', 'refused'].includes(order.status));
   const previous = state.orders.filter((order) => ['delivered', 'cancelled', 'refused'].includes(order.status));
   const reviewedOrderIds = new Set(state.reviews.map((review) => review.orderId));
@@ -84,6 +92,7 @@ export function OrdersPage() {
     const result = reorderOrder(order.id, replace);
     if (result === 'requires-establishment-switch') setPendingStore(order);
     else if (result === 'added') navigate('/sacola');
+    else if (result === 'limit') setNotice('Sua sacola pode ter até 30 itens diferentes.');
     else setNotice('Não foi possível repetir o pedido completo: algum produto ou adicional não está disponível.');
   }
 
@@ -112,6 +121,7 @@ export function OrderTrackingPage() {
       setChangeError(error instanceof Error ? error.message : 'Não foi possível atualizar o pedido.');
     }
   }
+  if (!state.signedIn) return <OrderLogin />;
   const order = state.orders.find((item) => item.id === orderId);
   if (!order) return <Container className="page-shell"><EmptyState title="Pedido não encontrado" description="Confira sua conta e a conexão para consultar este pedido." action={<Link to="/pedidos">Ver meus pedidos</Link>} /></Container>;
   const store = findEstablishment(order.establishmentId);

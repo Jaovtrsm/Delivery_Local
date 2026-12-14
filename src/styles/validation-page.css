@@ -2,7 +2,7 @@
   overflow: hidden;
   padding-block: clamp(3.5rem, 8vw, 6rem);
   background:
-    radial-gradient(ellipse at 83% 28%, rgb(242 106 46 / 13%), transparent 29%),
+    radial-gradient(ellipse at 83% 28%, var(--color-accent-soft), transparent 29%),
     linear-gradient(135deg, #fff7f1 0%, #fafaf7 56%, #f4f7f1 100%);
 }
 
@@ -132,7 +132,7 @@
   border-radius: 0.75rem;
 }
 
-.swatch--primary { background: #f26a2e; }
+.swatch--primary { background: var(--color-primary); }
 .swatch--text { background: #202a25; }
 .swatch--muted { background: #69736d; }
 .swatch--success { background: #e8f3e9; }

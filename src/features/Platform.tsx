@@ -47,20 +47,20 @@ export function Platform({ applicant = false }: { applicant?: boolean }) {
   return <Container className="page-shell narrow-page platform-page">
     <Link className="back-link" to="/">Pertô · Início</Link>
     <h1>{applicant ? 'Cadastro do estabelecimento' : 'Administração'}</h1>
-    {error ? <p role="alert">{error}</p> : user === undefined ? <p>Carregando…</p> :
+    {error ? <p role="alert">{error}</p> : user === undefined ? <p role="status">Carregando…</p> :
       !(applicant ? user?.role === 'applicant' || user?.role === 'merchant' : admin) ?
       <div className="form-stack"><Card><h2>{applicant ? 'Acompanhar solicitação' : 'Acesso restrito'}</h2><ActionForm label="Entrar" submit={async data => {
         await write('/auth/login', { ...data, access: applicant ? 'store' : 'platform_admin' });
         location.reload();
       }}>
         <Input label="E-mail" name="email" type="email" required />
-        <Input label="Senha" name="password" type="password" required />
+        <Input label="Senha" name="password" type="password" autoComplete="current-password" required />
       </ActionForm><Link to="/recuperar-senha">Esqueci minha senha</Link></Card>
       {applicant && <ShopForm />}</div> :
       <div className="form-stack">
         <p>{user?.name} · {applicant ? 'Estabelecimento' : user?.principal ? 'Administrador principal' : 'Administrador'}</p>
         <ActionForm label="Sair" submit={async () => { await write('/auth/logout', {}); location.reload(); }}>{null}</ActionForm>
-        {user?.role === 'merchant' && <Link to="/lojista">Abrir painel da loja</Link>}
+        {user?.role === 'merchant' && <Link to="/lojista">Cadastro aprovado · Abrir painel da loja</Link>}
         {!admin && <Inbox />}
         <Applications admin={admin} />
         {user?.principal && <Card><h2>Novo administrador</h2>
@@ -116,9 +116,10 @@ function Applications({ admin }: { admin: boolean }) {
     apiRequest<Application[]>(admin ? '/admin/applications' : '/applications').then(setItems).catch(e => setError(e.message));
   }, [admin]);
   if (error) return <p role="alert">{error}</p>;
-  if (!items) return <p>Carregando solicitações…</p>;
+  if (!items) return <p role="status">Carregando solicitações…</p>;
   return <section className="form-stack" style={{ overflowWrap: 'anywhere' }}>
     <h2>Solicitações</h2>
+    {admin && <p>{items.filter(item => item.status === 'pending').length} aguardando análise</p>}
     {!items.length && <p>Nenhuma solicitação registrada.</p>}
     {items.map(item => <div className="form-stack" key={item.applicant}>
       <Card>
@@ -131,16 +132,17 @@ function Applications({ admin }: { admin: boolean }) {
         {item.history.length > 0 && <h3>Histórico de decisões</h3>}
         {item.history.map(h => <p key={h.revision}>
           <strong>{statuses[h.status]}</strong> · {new Date(h.decided).toLocaleString('pt-BR')} {h.reason}
-          {h.reviewer && <small> · {h.reviewer} ({h.reviewerId})</small>}
+          {h.reviewer && <small> · {h.reviewer}</small>}
         </p>)}
         {admin && item.status === 'pending' && <ActionForm label="Registrar decisão" submit={async data => {
+          if (data.status === 'rejected' && !String(data.reason).trim()) throw new Error('Explique o motivo da rejeição.');
           await write('/admin/applications', { ...data, applicant: item.applicant, revision: item.revision });
           location.reload();
         }}>
           <label>Decisão<select name="status" className="input" required defaultValue="">
             <option value="">Selecione</option><option value="approved">Aprovar</option><option value="rejected">Rejeitar</option>
           </select></label>
-          <Input name="reason" label="Motivo obrigatório para rejeição" maxLength={500} />
+          <Input name="reason" label="Motivo da rejeição (obrigatório ao rejeitar)" maxLength={500} />
         </ActionForm>}
       </Card>
       {!admin && item.status !== 'approved' && <ShopForm item={item} />}
@@ -150,19 +152,21 @@ function Applications({ admin }: { admin: boolean }) {
 
 function Inbox() {
   type Notice = { decision: number; content: string; created: string; read_at: string | null };
-  const [messages, setMessages] = useState<Notice[]>([]);
+  const [messages, setMessages] = useState<Notice[]>();
   const [error, setError] = useState('');
   useEffect(() => {
     apiRequest<Notice[]>('/notifications').then(setMessages).catch(e => setError(e.message));
   }, []);
   return <Card><h2>Notificações</h2>
     {error && <p role="alert">{error}</p>}
-    {messages.map(m => <article key={m.decision} style={{ overflowWrap: 'anywhere' }}>
+    {!error && !messages && <p role="status">Carregando avisos…</p>}
+    {messages?.length === 0 && <p>As decisões sobre seu cadastro aparecerão aqui.</p>}
+    {messages?.map(m => <article key={m.decision} style={{ overflowWrap: 'anywhere' }}>
       <small>{new Date(m.created).toLocaleString('pt-BR')} · {m.read_at ? 'Lida' : 'Nova'}</small>
       <p>{m.content}</p>
       {!m.read_at && <ActionForm label="Marcar como lida" submit={async () => {
         await write('/notifications', { decision: m.decision }, 'PATCH');
-        setMessages(old => old.map(n => n === m ? { ...n, read_at: new Date().toISOString() } : n));
+        setMessages(old => old?.map(n => n === m ? { ...n, read_at: new Date().toISOString() } : n));
       }}>{null}</ActionForm>}
     </article>)}
   </Card>;

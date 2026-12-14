@@ -19,7 +19,9 @@ import type {
   Product,
 } from './types';
 
-type AddToCartResult = 'added' | 'requires-establishment-switch' | 'unavailable';
+import { addCartLine } from './cart';
+
+type AddToCartResult = 'limit' | 'added' | 'requires-establishment-switch' | 'unavailable';
 
 type ClientContextValue = {
   state: ClientState;
@@ -133,6 +135,7 @@ function ClientData({ children, initial }: { children: ReactNode; initial: Clien
   const [state, setState] = useState(initial);
   const [catalogPending, setCatalogPending] = useState(true);
   const [catalogError, setCatalogError] = useState(false);
+  const [loadingOrders, setLoadingOrders] = useState(initial.signedIn);
   const [ordersError, setOrdersError] = useState(false);
   const [addressError, setAddressError] = useState(false);
   const [loadingAddresses, setLoadingAddresses] = useState(initial.signedIn);
@@ -171,7 +174,8 @@ function ClientData({ children, initial }: { children: ReactNode; initial: Clien
       if (!live) return;
       setOrdersError(false);
       setState((current) => ({ ...current, orders: remote }));
-    }).catch(() => { if (live) setOrdersError(true); });
+    }).catch(() => { if (live) setOrdersError(true); })
+      .finally(() => { if (live) setLoadingOrders(false); });
     void refresh();
     const timer = window.setInterval(refresh, 5_000);
     return () => { live = false; window.clearInterval(timer); };
@@ -191,50 +195,11 @@ function ClientData({ children, initial }: { children: ReactNode; initial: Clien
     addOns: AddOn[] = [],
     replaceEstablishment = false,
   ): AddToCartResult {
-    if (!product.available || quantity < 1) return 'unavailable';
-
-    const currentEstablishmentId = state.cartEstablishmentId;
-    const cartHasOtherEstablishment =
-      state.cartItems.length > 0 && currentEstablishmentId !== product.establishmentId;
-    if (cartHasOtherEstablishment && !replaceEstablishment) {
-      return 'requires-establishment-switch';
+    const change = addCartLine(state, product, quantity, note, addOns, replaceEstablishment, newId('item'));
+    if (change.result === 'added') {
+      setState(current => ({ ...current, cartItems: change.items, cartEstablishmentId: product.establishmentId }));
     }
-
-    setState((current) => {
-      const switching =
-        current.cartItems.length > 0 && current.cartEstablishmentId !== product.establishmentId;
-      const baseItems = switching || replaceEstablishment ? [] : current.cartItems;
-      const optionKey = addOns.map((addOn) => addOn.id).sort().join('|');
-      const existing = baseItems.find(
-        (item) =>
-          item.productId === product.id &&
-          item.note === note.trim() &&
-          item.addOns.map((addOn) => addOn.id).sort().join('|') === optionKey,
-      );
-
-      const cartItems = existing
-        ? baseItems.map((item) =>
-            item.id === existing.id ? { ...item, quantity: item.quantity + quantity } : item,
-          )
-        : [
-            ...baseItems,
-            {
-              id: newId('item'),
-              productId: product.id,
-              name: product.name,
-              description: product.description,
-              artwork: product.artwork,
-              unitPriceCents: product.priceCents,
-              quantity,
-              addOns,
-              note: note.trim(),
-            },
-          ];
-
-      return { ...current, cartEstablishmentId: product.establishmentId, cartItems };
-    });
-
-    return 'added';
+    return change.result;
   }
 
   function updateCartQuantity(cartItemId: string, delta: number) {
@@ -360,6 +325,7 @@ function ClientData({ children, initial }: { children: ReactNode; initial: Clien
     }
 
     const cartHasOtherEstablishment = state.cartItems.length > 0 && state.cartEstablishmentId !== order.establishmentId;
+    if (!cartHasOtherEstablishment && state.cartItems.length + products.length > 30) return 'limit';
     if (cartHasOtherEstablishment && !replaceEstablishment) return 'requires-establishment-switch';
 
     setState((current) => {
@@ -407,6 +373,7 @@ function ClientData({ children, initial }: { children: ReactNode; initial: Clien
   function startAccount(user: ApiUser) {
     window.dispatchEvent(new CustomEvent('perto-login', { detail: user.id }));
     setLoadingAddresses(true);
+    setLoadingOrders(true);
     setAddressError(false);
     setOrdersError(false);
     setOwner(n => n + 1);
@@ -472,6 +439,7 @@ function ClientData({ children, initial }: { children: ReactNode; initial: Clien
   );
 
   if (catalogPending && !location.pathname.startsWith('/lojista')) return <p role="status">Consultando catálogo…</p>;
+  if (loadingOrders && location.pathname.startsWith('/pedidos')) return <p role="status">Consultando pedidos…</p>;
   if (loadingAddresses) return <p role="status">Consultando endereços…</p>;
   return <ClientContext.Provider key={owner} value={value}>
     {ordersError && <p role="alert">Não foi possível atualizar os pedidos.</p>}

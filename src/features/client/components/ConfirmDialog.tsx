@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { Icon } from '../../../components/ui/Icon';
 
@@ -21,22 +21,20 @@ export function ConfirmDialog({
   onCancel,
   destructive = false,
 }: ConfirmDialogProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') onCancel();
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onCancel]);
+    const element = dialog.current!;
+    element.showModal();
+    return () => element.close();
+  }, []);
 
   return (
-    <div className="dialog-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onCancel()}>
-      <section
-        aria-labelledby="dialog-title"
-        aria-modal="true"
-        className="confirm-dialog"
-        role="dialog"
-      >
+    <dialog ref={dialog} className="confirm-dialog" aria-labelledby="dialog-title"
+      onCancel={onCancel} onMouseDown={event => {
+        const box = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < box.left || event.clientX > box.right ||
+            event.clientY < box.top || event.clientY > box.bottom) onCancel();
+      }}>
         <button className="icon-button confirm-dialog__close" onClick={onCancel} aria-label="Fechar">
           <Icon name="close" />
         </button>
@@ -51,7 +49,6 @@ export function ConfirmDialog({
             {confirmLabel}
           </Button>
         </div>
-      </section>
-    </div>
+    </dialog>
   );
 }

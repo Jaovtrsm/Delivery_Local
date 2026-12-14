@@ -7,15 +7,17 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
-  --color-primary: #f26a2e;
-  --color-primary-hover: #df5b24;
+  --color-primary: #D9362B;
+  --color-primary-hover: #B82920;
   --color-text: #202a25;
   --color-text-secondary: #69736d;
   --color-success: #e8f3e9;
   --color-background: #fafaf7;
   --color-surface: #ffffff;
   --color-border: #e5e9e3;
-  --color-accent-soft: #fff0e8;
+  --color-accent-soft: #fcece9;
+  --color-accent-border: #edaaa4;
+  --color-focus: #98221b;
 
   --font-family: 'Inter', sans-serif;
   --font-size-sm: 0.875rem;

@@ -1,3 +1,3 @@
-# Administração da plataforma
+# Administração
 
-Estrutura reservada para telas e componentes do administrador da plataforma. Nenhum fluxo funcional é implementado nesta etapa.
+Platform.tsx atende /admin e /estabelecimento. A API revalida perfil, revisão e titularidade. Consulte o README da raiz para o bootstrap do principal.

@@ -207,6 +207,7 @@ export function EstablishmentPage() {
         <button className={`favorite-toggle favorite-toggle--large ${state.favorites.includes(establishment.id) ? 'is-active' : ''}`} onClick={() => toggleFavorite(establishment.id)} aria-label={state.favorites.includes(establishment.id) ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}><Icon name="heart" /></button>
       </section>
       <div className="store-menu-toolbar"><div><span className="eyebrow">Cardápio</span><h2>Escolha seu próximo favorito</h2></div><Badge tone="success">Uma loja por pedido</Badge></div>
+      {!groups.length && <p role="status">Nenhum produto disponível no momento.</p>}
       {groups.map((group) => (
         <section className="section-block menu-group" key={group}>
           <div className="section-heading"><div><h2>{group}</h2></div></div>
@@ -237,7 +238,7 @@ export function ProductPage() {
     setSelected(existing?.addOns.map((item) => item.id) ?? []);
   }, [productId, editItemId]);
 
-  if (!product) return <Container className="page-shell"><EmptyState title="Produto não encontrado" description="Confira o endereço ou volte ao cardápio." action={<Link to="/">Voltar ao início</Link>} /></Container>;
+  if (!product || (editItemId && existing?.productId !== productId)) return <Container className="page-shell"><EmptyState title="Produto não encontrado" description="Confira o endereço ou volte ao cardápio." action={<Link to="/">Voltar ao início</Link>} /></Container>;
   const store = findEstablishment(product.establishmentId);
   if (!store) return <Container className="page-shell"><EmptyState title="Estabelecimento não encontrado" description="Este produto não possui loja disponível na demonstração." action={<Link to="/">Voltar ao início</Link>} /></Container>;
   const addOns = (product.addOns ?? []).filter((addon) => selected.includes(addon.id));
@@ -252,6 +253,7 @@ export function ProductPage() {
     const result = addToCart(product!, quantity, note, addOns, replaceEstablishment);
     if (result === 'requires-establishment-switch') setConfirm(true);
     else if (result === 'added') navigate('/sacola');
+    else if (result === 'limit') setMessage('Limite de 20 unidades por item e 30 linhas por pedido.');
     else setMessage('Este produto não está disponível no momento.');
   }
 
@@ -262,7 +264,7 @@ export function ProductPage() {
         <div className="product-detail__visual"><FoodArtwork kind={product.artwork} label={`Ilustração demonstrativa de ${product.name}`} className="product-detail__art" /><div className="product-origin"><strong>{store.name}</strong><p>Ilustração local de demonstração. Consulte o estabelecimento sobre ingredientes e alergênicos.</p></div></div>
         <div className="product-detail__body">
           <span className="eyebrow">{store.categoryLabel}</span><h1>{product.name}</h1><p>{product.description}</p><strong className="product-detail__price">{formatBRL(product.priceCents)}</strong>
-          {!product.available ? <Badge tone="neutral">Indisponível</Badge> : <>
+          {!product.available || !store.open ? <Badge tone="neutral">Indisponível</Badge> : <>
             {product.addOns && product.addOns.length > 0 && <fieldset className="addon-list"><legend>Deixe do seu jeito</legend><p>Adicionais opcionais</p>{product.addOns.map((addon) => <label className="addon-option" key={addon.id}><input type="checkbox" checked={selected.includes(addon.id)} onChange={() => setSelected((current) => current.includes(addon.id) ? current.filter((id) => id !== addon.id) : [...current, addon.id])} /><span className="addon-option__check" aria-hidden="true"><Icon name="check" size={15} /></span><span>{addon.name}</span><strong>+ {formatBRL(addon.priceCents)}</strong></label>)}</fieldset>}
             <label className="field product-note"><span className="field__label">Alguma observação?</span><textarea className="input textarea" value={note} onChange={(event) => setNote(event.target.value)} maxLength={220} placeholder="Toque para escrever uma observação (opcional)" /></label>
             <div className="product-detail__actions"><div className="quantity-stepper" aria-label="Quantidade"><button aria-label="Diminuir quantidade" onClick={() => setQuantity((value) => Math.max(1, value - 1))}>−</button><span>{quantity}</span><button disabled={quantity >= 20} aria-label="Aumentar quantidade" onClick={() => setQuantity((value) => value + 1)}>+</button></div><Button onClick={() => submit()}>{message || (editItemId ? `Salvar alterações · ${formatBRL(total)}` : `Adicionar à sacola · ${formatBRL(total)}`)}</Button></div>

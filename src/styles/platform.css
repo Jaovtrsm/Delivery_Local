@@ -1,6 +1,4 @@
 .platform-page, .platform-form {
-  --color-primary: #D9362B;
-  --color-primary-hover: #B82920;
   overflow-wrap: anywhere;
 }
 .platform-page { max-width: 608px; }
@@ -9,6 +7,4 @@
 .platform-page summary { cursor: pointer; color: var(--color-primary-hover); }
 .platform-page .form-stack, .platform-form { grid-template-columns: minmax(0, 1fr); }
 .platform-page .form-stack > *, .platform-form > * { min-width: 0; }
-.platform-form .button--primary { color: white !important; }
-.platform-form .button--primary:hover:not(:disabled) { background: var(--color-primary-hover) !important; }
 .platform-form + a { display: inline-block; margin-top: 16px; }

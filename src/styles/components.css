@@ -115,7 +115,7 @@
 }
 
 .button--quiet:hover:not(:disabled) {
-  background: #ffe5d7;
+  background: var(--color-accent-soft);
 }
 
 .field {
@@ -179,7 +179,7 @@
 }
 
 .badge--accent {
-  color: #a64217;
+  color: var(--color-primary-hover);
   background: var(--color-accent-soft);
 }
 

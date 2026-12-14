@@ -9,7 +9,7 @@ import { Loading } from '../../components/ui/Loading';
 import mark from '../../assets/brand/mark.svg';
 
 const colors = [
-  { name: 'Principal', value: '#F26A2E', className: 'swatch--primary' },
+  { name: 'Principal', value: '#D9362B', className: 'swatch--primary' },
   { name: 'Texto principal', value: '#202A25', className: 'swatch--text' },
   { name: 'Texto secundário', value: '#69736D', className: 'swatch--muted' },
   { name: 'Sucesso', value: '#E8F3E9', className: 'swatch--success' },
