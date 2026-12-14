@@ -1,0 +1,12 @@
+sequenceDiagram
+  participant A0 as Cliente
+  participant A1 as React
+  participant A2 as API
+  participant A3 as SQLite
+  A0->>A1: Itens, endereço e modalidade
+  A1->>A2: POST /api/orders
+  A2->>A3: Validar titular, loja e produtos
+  A2->>A3: Gravar pedido, itens e evento
+  A3->>A2: COMMIT ou rollback
+  A2->>A1: 201 ou erro
+  A1->>A0: Mostrar o resultado

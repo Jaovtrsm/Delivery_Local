@@ -1,0 +1,13 @@
+flowchart LR
+  A0["Visitante"] --> C0(["RF01 Cadastro e entrada   ·   RF02 Consultar lojas e produtos"])
+  A0 --> B0(["RF03 Montar sacola   ·   RF07 Solicitar loja   ·   RF20 Recuperar acesso"])
+  A1["Cliente"] --> C1(["RF03 Ajustar sacola   ·   RF04 Selecionar endereço   ·   RF05 Comprar"])
+  A1 --> B1(["RF06/14 Consultar pedido   ·   RF16 Cancelar ou solicitar   ·   RF17 Combinar pagamento"])
+  A2["Solicitante"] --> C2(["RF09 Acompanhar, editar, corrigir e reenviar cadastro"])
+  A2 --> B2(["RF10 Consultar avisos próprios   ·   RF11 Ver decisões sem dados do revisor"])
+  A3["Lojista aprovado"] --> C3(["RF12 Gerir produtos   ·   RF13 Atender ou recusar   ·   RF14 Ver histórico"])
+  A3 --> B3(["RF15 Avançar etapa   ·   RF16 Analisar cancelamento   ·   RF10 Consultar avisos"])
+  A4["Administrador"] --> C4(["RF08 Aprovar ou rejeitar com motivo   ·   RF11 Consultar auditoria"])
+  A4 --> B4(["A decisão aciona RF10. O perfil administrativo não opera lojas."])
+  A5["Principal"] --> C5(["RF18 Criar administradores comuns após inicialização local"])
+  A5 --> B5(["Também exerce RF08 e RF11 com as mesmas restrições comerciais."])

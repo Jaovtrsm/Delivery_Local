@@ -1,0 +1,14 @@
+sequenceDiagram
+  participant A0 as Titular
+  participant A1 as API
+  participant A2 as SQLite
+  participant A3 as E-mail
+  A0->>A1: Solicitar link
+  A1->>A0: 202 · resposta neutra
+  A1->>A2: Se existir, guardar hash
+  A1->>A3: Enviar link de uso único · 15 minutos
+  A3->>A0: Entrega depende do provedor configurado
+  A0->>A1: Token e nova senha
+  A1->>A2: Consumir e trocar hash
+  A1->>A2: Revogar sessões e confirmar
+  A1->>A0: 200 · entrar novamente

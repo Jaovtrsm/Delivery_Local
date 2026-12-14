@@ -1,0 +1,13 @@
+sequenceDiagram
+  participant A0 as Administração
+  participant A1 as API
+  participant A2 as SQLite
+  participant A3 as E-mail
+  A0->>A1: Enviar decisão e revisão
+  A1->>A2: Conferir pendência
+  A1->>A2: Criar loja e trocar perfil
+  A1->>A2: Auditar e notificar
+  A2->>A1: COMMIT
+  A1->>A0: 200 · decisão registrada
+  A1->>A3: Tentar envio após confirmar a decisão
+  A1->>A2: Guardar resultado

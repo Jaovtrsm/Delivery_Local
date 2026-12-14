@@ -1,0 +1,157 @@
+erDiagram
+  applications {
+    TEXT applicant PK, FK
+    TEXT store
+    TEXT document UK
+    TEXT address
+    TEXT status
+    INTEGER revision
+    TEXT submitted
+  }
+  customer_addresses {
+    TEXT id PK
+    TEXT customer_id FK
+    TEXT details
+  }
+  decisions {
+    INTEGER id PK
+    TEXT applicant FK
+    TEXT reviewer FK
+    TEXT decided
+    INTEGER revision
+    TEXT status
+    TEXT reason
+  }
+  establishments {
+    TEXT id PK
+    TEXT name
+    TEXT description
+    TEXT category
+    TEXT category_label
+    REAL rating
+    INTEGER review_count
+    INTEGER delivery_fee_cents
+    INTEGER min_order_cents
+    INTEGER delivery_min
+    INTEGER delivery_max
+    TEXT distance
+    INTEGER is_open
+    TEXT artwork
+    TEXT owner_user_id FK
+  }
+  mail_attempts {
+    INTEGER id PK
+    INTEGER decision UK, FK
+    TEXT kind
+    TEXT started
+    TEXT finished
+    TEXT result
+  }
+  migration_warnings {
+    TEXT order_id PK, FK
+    TEXT reason
+  }
+  notifications {
+    INTEGER decision PK, FK
+    TEXT recipient FK
+    TEXT type
+    TEXT content
+    TEXT created
+    TEXT read_at
+  }
+  order_events {
+    TEXT id PK
+    TEXT order_id FK
+    TEXT status
+    TEXT occurred_at
+    TEXT responsible
+    TEXT note
+    TEXT previous_status
+    TEXT actor_id FK
+    TEXT event_type
+  }
+  order_items {
+    TEXT id PK
+    TEXT order_id FK
+    TEXT product_id FK
+    TEXT product_name
+    INTEGER unit_price_cents
+    INTEGER quantity
+    TEXT add_ons_json
+    TEXT note
+  }
+  orders {
+    TEXT id PK
+    TEXT display_id UK
+    TEXT customer_id FK
+    TEXT establishment_id FK
+    TEXT address_json
+    TEXT payment_agreement
+    INTEGER delivery_fee_cents
+    INTEGER subtotal_cents
+    INTEGER total_cents
+    TEXT status
+    TEXT cancellation_request_at
+    TEXT created_at
+    TEXT updated_at
+  }
+  password_resets {
+    TEXT account PK, FK
+    TEXT token_hash UK
+    INTEGER expires
+  }
+  products {
+    TEXT id PK
+    TEXT establishment_id FK
+    TEXT name
+    TEXT description
+    INTEGER price_cents
+    TEXT category
+    INTEGER available
+    INTEGER archived
+    TEXT artwork
+    TEXT add_ons_json
+  }
+  schema_migrations {
+    INTEGER version PK
+    TEXT applied_at
+  }
+  sessions {
+    TEXT id PK
+    TEXT user_id FK
+    TEXT token_hash UK
+    INTEGER created_at
+    INTEGER expires_at
+    INTEGER revoked_at
+  }
+  users {
+    TEXT id PK
+    TEXT name
+    TEXT email UK
+    TEXT phone
+    TEXT salt
+    TEXT password_hash
+    TEXT role
+    TEXT establishment_id FK
+    TEXT created_at
+    INTEGER principal
+  }
+  users ||--o| applications : applicant
+  users ||--o{ customer_addresses : customer_id
+  applications ||--o{ decisions : applicant
+  users ||--o{ decisions : reviewer
+  users |o--o{ establishments : owner_user_id
+  decisions |o--o| mail_attempts : decision
+  orders |o--o| migration_warnings : order_id
+  decisions ||--o| notifications : decision
+  users ||--o{ notifications : recipient
+  orders ||--o{ order_events : order_id
+  users |o--o{ order_events : actor_id
+  orders ||--o{ order_items : order_id
+  products ||--o{ order_items : product_id
+  users ||--o{ orders : customer_id
+  establishments ||--o{ orders : establishment_id
+  users ||--o| password_resets : account
+  establishments ||--o{ products : establishment_id
+  users ||--o{ sessions : user_id
+  establishments |o--o{ users : establishment_id

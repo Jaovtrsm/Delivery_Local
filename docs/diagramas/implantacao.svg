@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="632" viewBox="0 0 1200 632" font-family="Arial, sans-serif">
+<rect x="0" y="0" width="1200" height="632" fill="#FAFAF7"/>
+<rect x="0" y="0" width="12" height="632" fill="#B82920"/>
+<text x="42" y="54" font-size="32" font-weight="700" fill="#B82920">pertô</text>
+<text x="166" y="54" font-size="32" font-weight="700" fill="#202A25">Execução local</text>
+<text x="42" y="94" font-size="20" font-weight="400" fill="#202A25">Ambiente de desenvolvimento · os testes utilizam cópias temporárias independentes</text>
+<rect x="42" y="124" width="1116" height="86" fill="#FFFFFF"/>
+<rect x="42" y="124" width="316" height="86" fill="#B82920"/>
+<text x="60" y="175" font-size="22" font-weight="700" fill="#FFFFFF">Navegador</text>
+<text x="382" y="158" font-size="22" font-weight="700" fill="#202A25">http://127.0.0.1:5173</text>
+<text x="382" y="189" font-size="19" font-weight="400" fill="#202A25">A interface e as chamadas à API compartilham a origem.</text>
+<rect x="42" y="246" width="1116" height="86" fill="#FFFFFF"/>
+<rect x="42" y="246" width="316" height="86" fill="#202A25"/>
+<text x="60" y="297" font-size="22" font-weight="700" fill="#FFFFFF">Vite 6</text>
+<text x="382" y="280" font-size="22" font-weight="700" fill="#202A25">Servidor de desenvolvimento e proxy /api</text>
+<text x="382" y="311" font-size="19" font-weight="400" fill="#202A25">Encaminha requisições para 127.0.0.1 na porta 3001.</text>
+<line x1="192" y1="211" x2="192" y2="243" stroke="#B82920" stroke-width="3"/>
+<line x1="192" y1="243" x2="184" y2="232" stroke="#B82920" stroke-width="3"/>
+<line x1="192" y1="243" x2="200" y2="232" stroke="#B82920" stroke-width="3"/>
+<rect x="42" y="368" width="1116" height="86" fill="#FFFFFF"/>
+<rect x="42" y="368" width="316" height="86" fill="#202A25"/>
+<text x="60" y="419" font-size="22" font-weight="700" fill="#FFFFFF">Processo Node.js</text>
+<text x="382" y="402" font-size="22" font-weight="700" fill="#202A25">API em loopback · variáveis do processo</text>
+<text x="382" y="433" font-size="19" font-weight="400" fill="#202A25">Envio externo desativado por padrão. Testes usam JSON e IPC.</text>
+<line x1="192" y1="333" x2="192" y2="365" stroke="#B82920" stroke-width="3"/>
+<line x1="192" y1="365" x2="184" y2="354" stroke="#B82920" stroke-width="3"/>
+<line x1="192" y1="365" x2="200" y2="354" stroke="#B82920" stroke-width="3"/>
+<rect x="42" y="490" width="1116" height="86" fill="#FFFFFF"/>
+<rect x="42" y="490" width="316" height="86" fill="#202A25"/>
+<text x="60" y="541" font-size="22" font-weight="700" fill="#FFFFFF">Disco local</text>
+<text x="382" y="524" font-size="22" font-weight="700" fill="#202A25">data/delivery-local.sqlite e auxiliares WAL</text>
+<text x="382" y="555" font-size="19" font-weight="400" fill="#202A25">Backup de migração em data/backups. Guardar cópias externas protegidas.</text>
+<line x1="192" y1="455" x2="192" y2="487" stroke="#B82920" stroke-width="3"/>
+<line x1="192" y1="487" x2="184" y2="476" stroke="#B82920" stroke-width="3"/>
+<line x1="192" y1="487" x2="200" y2="476" stroke="#B82920" stroke-width="3"/>
+</svg>

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1014" viewBox="0 0 1440 1014" font-family="Arial, sans-serif">
+<rect x="0" y="0" width="1440" height="1014" fill="#FAFAF7"/>
+<rect x="0" y="0" width="12" height="1014" fill="#B82920"/>
+<text x="42" y="54" font-size="32" font-weight="700" fill="#B82920">pertô</text>
+<text x="166" y="54" font-size="32" font-weight="700" fill="#202A25">Recuperar acesso</text>
+<text x="42" y="94" font-size="20" font-weight="400" fill="#202A25">Sequência de sucesso · a API verifica os dados e rejeita operações inválidas.</text>
+<rect x="43" y="126" width="250" height="56" fill="#202A25"/>
+<text x="68" y="162" font-size="22" font-weight="700" fill="#FFFFFF">Titular</text>
+<line x1="168" y1="182" x2="168" y2="979" stroke="#B8C6BB" stroke-width="2"/>
+<rect x="411" y="126" width="250" height="56" fill="#202A25"/>
+<text x="436" y="162" font-size="22" font-weight="700" fill="#FFFFFF">API</text>
+<line x1="536" y1="182" x2="536" y2="979" stroke="#B8C6BB" stroke-width="2"/>
+<rect x="779" y="126" width="250" height="56" fill="#202A25"/>
+<text x="804" y="162" font-size="22" font-weight="700" fill="#FFFFFF">SQLite</text>
+<line x1="904" y1="182" x2="904" y2="979" stroke="#B8C6BB" stroke-width="2"/>
+<rect x="1147" y="126" width="250" height="56" fill="#202A25"/>
+<text x="1172" y="162" font-size="22" font-weight="700" fill="#FFFFFF">E-mail</text>
+<line x1="1272" y1="182" x2="1272" y2="979" stroke="#B8C6BB" stroke-width="2"/>
+<line x1="168" y1="245" x2="536" y2="245" stroke="#B82920" stroke-width="3"/>
+<line x1="536" y1="245" x2="525" y2="238" stroke="#B82920" stroke-width="3"/>
+<line x1="536" y1="245" x2="525" y2="252" stroke="#B82920" stroke-width="3"/>
+<text x="182" y="232" font-size="19" font-weight="400" fill="#202A25">Solicitar link</text>
+<line x1="536" y1="331" x2="168" y2="331" stroke="#B82920" stroke-width="3"/>
+<line x1="168" y1="331" x2="179" y2="324" stroke="#B82920" stroke-width="3"/>
+<line x1="168" y1="331" x2="179" y2="338" stroke="#B82920" stroke-width="3"/>
+<text x="182" y="318" font-size="19" font-weight="400" fill="#202A25">202 · resposta neutra</text>
+<line x1="536" y1="417" x2="904" y2="417" stroke="#B82920" stroke-width="3"/>
+<line x1="904" y1="417" x2="893" y2="410" stroke="#B82920" stroke-width="3"/>
+<line x1="904" y1="417" x2="893" y2="424" stroke="#B82920" stroke-width="3"/>
+<text x="550" y="404" font-size="19" font-weight="400" fill="#202A25">Se existir, guardar hash</text>
+<line x1="536" y1="503" x2="1272" y2="503" stroke="#B82920" stroke-width="3"/>
+<line x1="1272" y1="503" x2="1261" y2="496" stroke="#B82920" stroke-width="3"/>
+<line x1="1272" y1="503" x2="1261" y2="510" stroke="#B82920" stroke-width="3"/>
+<text x="550" y="490" font-size="19" font-weight="400" fill="#202A25">Enviar link de uso único · 15 minutos</text>
+<line x1="1272" y1="589" x2="168" y2="589" stroke="#B82920" stroke-width="3"/>
+<line x1="168" y1="589" x2="179" y2="582" stroke="#B82920" stroke-width="3"/>
+<line x1="168" y1="589" x2="179" y2="596" stroke="#B82920" stroke-width="3"/>
+<text x="182" y="576" font-size="19" font-weight="400" fill="#202A25">Entrega depende do provedor configurado</text>
+<line x1="168" y1="675" x2="536" y2="675" stroke="#B82920" stroke-width="3"/>
+<line x1="536" y1="675" x2="525" y2="668" stroke="#B82920" stroke-width="3"/>
+<line x1="536" y1="675" x2="525" y2="682" stroke="#B82920" stroke-width="3"/>
+<text x="182" y="662" font-size="19" font-weight="400" fill="#202A25">Token e nova senha</text>
+<line x1="536" y1="761" x2="904" y2="761" stroke="#B82920" stroke-width="3"/>
+<line x1="904" y1="761" x2="893" y2="754" stroke="#B82920" stroke-width="3"/>
+<line x1="904" y1="761" x2="893" y2="768" stroke="#B82920" stroke-width="3"/>
+<text x="550" y="748" font-size="19" font-weight="400" fill="#202A25">Consumir e trocar hash</text>
+<line x1="536" y1="847" x2="904" y2="847" stroke="#B82920" stroke-width="3"/>
+<line x1="904" y1="847" x2="893" y2="840" stroke="#B82920" stroke-width="3"/>
+<line x1="904" y1="847" x2="893" y2="854" stroke="#B82920" stroke-width="3"/>
+<text x="550" y="834" font-size="19" font-weight="400" fill="#202A25">Revogar sessões e confirmar</text>
+<line x1="536" y1="933" x2="168" y2="933" stroke="#B82920" stroke-width="3"/>
+<line x1="168" y1="933" x2="179" y2="926" stroke="#B82920" stroke-width="3"/>
+<line x1="168" y1="933" x2="179" y2="940" stroke="#B82920" stroke-width="3"/>
+<text x="182" y="920" font-size="19" font-weight="400" fill="#202A25">200 · entrar novamente</text>
+</svg>

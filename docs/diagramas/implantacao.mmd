@@ -1,0 +1,8 @@
+flowchart TB
+  N0["Navegador · http://127.0.0.1:5173"]
+  N1["Vite 6 · Servidor de desenvolvimento e proxy /api"]
+  N0 --> N1
+  N2["Processo Node.js · API em loopback · variáveis do processo"]
+  N1 --> N2
+  N3["Disco local · data/delivery-local.sqlite e auxiliares WAL"]
+  N2 --> N3

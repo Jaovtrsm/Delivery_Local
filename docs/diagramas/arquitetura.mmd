@@ -1,0 +1,12 @@
+flowchart TB
+  N0["Pessoas · Visitante, cliente, solicitante, lojista e administradores"]
+  N1["Navegador · React 19 · TypeScript · React Router"]
+  N0 --> N1
+  N2["API REST · Node.js · HTTP nativo · /api"]
+  N1 --> N2
+  N3["Módulos · Contas, sessões, endereços, catálogo, pedidos e plataforma"]
+  N2 --> N3
+  N4["SQLite · V9 · Decisão e aviso interno na mesma transação"]
+  N3 --> N4
+  N5["Após confirmação · Módulo de e-mail → Nodemailer → SMTP configurável"]
+  N4 --> N5
