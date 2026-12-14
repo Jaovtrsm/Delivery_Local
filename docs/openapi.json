@@ -1,0 +1,993 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Pertô",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "/api"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "perto_session"
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Verificar API",
+        "description": "Acesso: público",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "status, database",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": { "description": "Entrada ou transição inválida" },
+          "401": { "description": "Sessão inválida" },
+          "403": { "description": "Operação não permitida" },
+          "404": { "description": "Recurso indisponível" },
+          "405": { "description": "Método não permitido" },
+          "409": { "description": "Conflito" },
+          "413": { "description": "Corpo grande" },
+          "415": { "description": "Esperado JSON" },
+          "500": { "description": "Falha interna" }
+        }
+      }
+    },
+    "/auth/register": {
+      "post": {
+        "summary": "Cadastrar cliente",
+        "description": "Acesso: público",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "user e Set-Cookie",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": { "description": "Entrada ou transição inválida" },
+          "401": { "description": "Sessão inválida" },
+          "403": { "description": "Operação não permitida" },
+          "404": { "description": "Recurso indisponível" },
+          "405": { "description": "Método não permitido" },
+          "409": { "description": "Conflito" },
+          "413": { "description": "Corpo grande" },
+          "415": { "description": "Esperado JSON" },
+          "500": { "description": "Falha interna" }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "email",
+                  "password"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "summary": "Entrar",
+        "description": "Acesso: público",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "user e Set-Cookie",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": { "description": "Entrada ou transição inválida" },
+          "401": { "description": "Sessão inválida" },
+          "403": { "description": "Operação não permitida" },
+          "404": { "description": "Recurso indisponível" },
+          "405": { "description": "Método não permitido" },
+          "409": { "description": "Conflito" },
+          "413": { "description": "Corpo grande" },
+          "415": { "description": "Esperado JSON" },
+          "429": { "description": "Limite temporário" },
+          "500": { "description": "Falha interna" }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email",
+                  "password"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "summary": "Sair",
+        "description": "Acesso: opcional",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "ok e cookie expirado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": { "description": "Entrada ou transição inválida" },
+          "401": { "description": "Sessão inválida" },
+          "403": { "description": "Operação não permitida" },
+          "404": { "description": "Recurso indisponível" },
+          "405": { "description": "Método não permitido" },
+          "409": { "description": "Conflito" },
+          "413": { "description": "Corpo grande" },
+          "415": { "description": "Esperado JSON" },
+          "500": { "description": "Falha interna" }
+        },
+        "security": [
+          {},
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "summary": "Consultar sessão",
+        "description": "Acesso: opcional",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "user ou null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": { "description": "Entrada ou transição inválida" },
+          "401": { "description": "Sessão inválida" },
+          "403": { "description": "Operação não permitida" },
+          "404": { "description": "Recurso indisponível" },
+          "405": { "description": "Método não permitido" },
+          "409": { "description": "Conflito" },
+          "413": { "description": "Corpo grande" },
+          "415": { "description": "Esperado JSON" },
+          "500": { "description": "Falha interna" }
+        },
+        "security": [
+          {},
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/establishments": {
+      "get": {
+        "summary": "Consultar lojas",
+        "description": "Acesso: público",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Lista de lojas e produtos disponíveis",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Entrada ou transição inválida" },
+          "401": { "description": "Sessão inválida" },
+          "403": { "description": "Operação não permitida" },
+          "404": { "description": "Recurso indisponível" },
+          "405": { "description": "Método não permitido" },
+          "409": { "description": "Conflito" },
+          "413": { "description": "Corpo grande" },
+          "415": { "description": "Esperado JSON" },
+          "500": { "description": "Falha interna" }
+        }
+      }
+    },
+    "/products": {
+      "get": {
+        "summary": "Consultar catálogo",
+        "description": "Acesso: público",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "establishmentId",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de produtos disponíveis",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Entrada ou transição inválida" },
+          "401": { "description": "Sessão inválida" },
+          "403": { "description": "Operação não permitida" },
+          "404": { "description": "Recurso indisponível" },
+          "405": { "description": "Método não permitido" },
+          "409": { "description": "Conflito" },
+          "413": { "description": "Corpo grande" },
+          "415": { "description": "Esperado JSON" },
+          "500": { "description": "Falha interna" }
+        }
+      }
+    },
+    "/merchant/profile": {
+      "get": {
+        "summary": "Consultar loja própria",
+        "description": "Acesso: lojista",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Loja com produtos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": { "description": "Entrada ou transição inválida" },
+          "401": { "description": "Sessão inválida" },
+          "403": { "description": "Operação não permitida" },
+          "404": { "description": "Recurso indisponível" },
+          "405": { "description": "Método não permitido" },
+          "409": { "description": "Conflito" },
+          "413": { "description": "Corpo grande" },
+          "415": { "description": "Esperado JSON" },
+          "500": { "description": "Falha interna" }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "patch": {
+        "summary": "Atualizar loja própria",
+        "description": "Acesso: lojista",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Loja atualizada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": { "description": "Entrada ou transição inválida" },
+          "401": { "description": "Sessão inválida" },
+          "403": { "description": "Operação não permitida" },
+          "404": { "description": "Recurso indisponível" },
+          "405": { "description": "Método não permitido" },
+          "409": { "description": "Conflito" },
+          "413": { "description": "Corpo grande" },
+          "415": { "description": "Esperado JSON" },
+          "500": { "description": "Falha interna" }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "description": {
+                    "type": "string"
+                  },
+                  "isOpen": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "description",
+                  "isOpen"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/merchant/products": {
+      "get": {
+        "summary": "Consultar itens próprios",
+        "description": "Acesso: lojista",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Lista de produtos inclusive pausados",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Entrada ou transição inválida" },
+          "401": { "description": "Sessão inválida" },
+          "403": { "description": "Operação não permitida" },
+          "404": { "description": "Recurso indisponível" },
+          "405": { "description": "Método não permitido" },
+          "409": { "description": "Conflito" },
+          "413": { "description": "Corpo grande" },
+          "415": { "description": "Esperado JSON" },
+          "500": { "description": "Falha interna" }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Criar item",
+        "description": "Acesso: lojista",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Produto criado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": { "description": "Entrada ou transição inválida" },
+          "401": { "description": "Sessão inválida" },
+          "403": { "description": "Operação não permitida" },
+          "404": { "description": "Recurso indisponível" },
+          "405": { "description": "Método não permitido" },
+          "409": { "description": "Conflito" },
+          "413": { "description": "Corpo grande" },
+          "415": { "description": "Esperado JSON" },
+          "500": { "description": "Falha interna" }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "category": {
+                    "type": "string"
+                  },
+                  "priceCents": {
+                    "type": "integer"
+                  },
+                  "available": {
+                    "type": "boolean"
+                  },
+                  "artwork": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "description",
+                  "category",
+                  "priceCents"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/merchant/products/{id}": {
+      "patch": {
+        "summary": "Alterar item próprio",
+        "description": "Acesso: lojista",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Produto atualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": { "description": "Entrada ou transição inválida" },
+          "401": { "description": "Sessão inválida" },
+          "403": { "description": "Operação não permitida" },
+          "404": { "description": "Recurso indisponível" },
+          "405": { "description": "Método não permitido" },
+          "409": { "description": "Conflito" },
+          "413": { "description": "Corpo grande" },
+          "415": { "description": "Esperado JSON" },
+          "500": { "description": "Falha interna" }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "category": {
+                    "type": "string"
+                  },
+                  "priceCents": {
+                    "type": "integer"
+                  },
+                  "available": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Arquivar item próprio",
+        "description": "Acesso: lojista",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": { "description": "Entrada ou transição inválida" },
+          "401": { "description": "Sessão inválida" },
+          "403": { "description": "Operação não permitida" },
+          "404": { "description": "Recurso indisponível" },
+          "405": { "description": "Método não permitido" },
+          "409": { "description": "Conflito" },
+          "413": { "description": "Corpo grande" },
+          "415": { "description": "Esperado JSON" },
+          "500": { "description": "Falha interna" }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/orders": {
+      "get": {
+        "summary": "Listar pedidos próprios",
+        "description": "Acesso: cliente ou lojista",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Lista de pedidos com itens e eventos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Entrada ou transição inválida" },
+          "401": { "description": "Sessão inválida" },
+          "403": { "description": "Operação não permitida" },
+          "404": { "description": "Recurso indisponível" },
+          "405": { "description": "Método não permitido" },
+          "409": { "description": "Conflito" },
+          "413": { "description": "Corpo grande" },
+          "415": { "description": "Esperado JSON" },
+          "500": { "description": "Falha interna" }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Comprar de uma loja com at_delivery ou agree_with_establishment",
+        "description": "Acesso: cliente",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Pedido com itens e eventos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": { "description": "Entrada ou transição inválida" },
+          "401": { "description": "Sessão inválida" },
+          "403": { "description": "Operação não permitida" },
+          "404": { "description": "Recurso indisponível" },
+          "405": { "description": "Método não permitido" },
+          "409": { "description": "Conflito" },
+          "413": { "description": "Corpo grande" },
+          "415": { "description": "Esperado JSON" },
+          "500": { "description": "Falha interna" }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "establishmentId": {
+                    "type": "string"
+                  },
+                  "address": {
+                    "type": "object",
+                    "properties": {
+                      "street": {
+                        "type": "string"
+                      },
+                      "number": {
+                        "type": "string"
+                      },
+                      "district": {
+                        "type": "string"
+                      },
+                      "city": {
+                        "type": "string"
+                      },
+                      "postalCode": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "complement": {
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "street",
+                      "number",
+                      "district",
+                      "city"
+                    ]
+                  },
+                  "paymentAgreement": {
+                    "type": "string"
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "productId": {
+                          "type": "string"
+                        },
+                        "quantity": {
+                          "type": "integer"
+                        },
+                        "note": {
+                          "type": "string"
+                        },
+                        "addOns": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "priceCents": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "productId",
+                        "quantity"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "establishmentId",
+                  "address",
+                  "paymentAgreement",
+                  "items"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{id}": {
+      "get": {
+        "summary": "Detalhar pedido próprio",
+        "description": "Acesso: cliente ou lojista",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pedido com itens e eventos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": { "description": "Entrada ou transição inválida" },
+          "401": { "description": "Sessão inválida" },
+          "403": { "description": "Operação não permitida" },
+          "404": { "description": "Recurso indisponível" },
+          "405": { "description": "Método não permitido" },
+          "409": { "description": "Conflito" },
+          "413": { "description": "Corpo grande" },
+          "415": { "description": "Esperado JSON" },
+          "500": { "description": "Falha interna" }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/orders/{id}/status": {
+      "patch": {
+        "summary": "Avançar uma etapa do pedido da loja",
+        "description": "Acesso: lojista",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pedido atualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": { "description": "Entrada ou transição inválida" },
+          "401": { "description": "Sessão inválida" },
+          "403": { "description": "Operação não permitida" },
+          "404": { "description": "Recurso indisponível" },
+          "405": { "description": "Método não permitido" },
+          "409": { "description": "Conflito" },
+          "413": { "description": "Corpo grande" },
+          "415": { "description": "Esperado JSON" },
+          "500": { "description": "Falha interna" }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{id}/refuse": {
+      "patch": {
+        "summary": "Recusar pedido recebido da loja",
+        "description": "Acesso: lojista",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pedido recusado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": { "description": "Entrada ou transição inválida" },
+          "401": { "description": "Sessão inválida" },
+          "403": { "description": "Operação não permitida" },
+          "404": { "description": "Recurso indisponível" },
+          "405": { "description": "Método não permitido" },
+          "409": { "description": "Conflito" },
+          "413": { "description": "Corpo grande" },
+          "415": { "description": "Esperado JSON" },
+          "500": { "description": "Falha interna" }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/orders/{id}/cancel": {
+      "patch": {
+        "summary": "Cancelar pedido próprio recebido",
+        "description": "Acesso: cliente",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pedido cancelado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": { "description": "Entrada ou transição inválida" },
+          "401": { "description": "Sessão inválida" },
+          "403": { "description": "Operação não permitida" },
+          "404": { "description": "Recurso indisponível" },
+          "405": { "description": "Método não permitido" },
+          "409": { "description": "Conflito" },
+          "413": { "description": "Corpo grande" },
+          "415": { "description": "Esperado JSON" },
+          "500": { "description": "Falha interna" }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/orders/{id}/cancellation-request": {
+      "patch": {
+        "summary": "Solicitar cancelamento em preparo",
+        "description": "Acesso: cliente",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pedido com data da solicitação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": { "description": "Entrada ou transição inválida" },
+          "401": { "description": "Sessão inválida" },
+          "403": { "description": "Operação não permitida" },
+          "404": { "description": "Recurso indisponível" },
+          "405": { "description": "Método não permitido" },
+          "409": { "description": "Conflito" },
+          "413": { "description": "Corpo grande" },
+          "415": { "description": "Esperado JSON" },
+          "500": { "description": "Falha interna" }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    }
+  }
+}

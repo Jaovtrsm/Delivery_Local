@@ -1,0 +1,15 @@
+export function initialize(db) {
+  db.exec(`
+CREATE TABLE IF NOT EXISTS establishments (id TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL, category TEXT NOT NULL, category_label TEXT NOT NULL, rating REAL NOT NULL DEFAULT 5, review_count INTEGER NOT NULL DEFAULT 0, delivery_fee_cents INTEGER NOT NULL, min_order_cents INTEGER NOT NULL, delivery_min INTEGER NOT NULL, delivery_max INTEGER NOT NULL, distance TEXT NOT NULL DEFAULT 'Local', is_open INTEGER NOT NULL DEFAULT 1, artwork TEXT NOT NULL DEFAULT 'regional', owner_user_id TEXT);
+CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE COLLATE NOCASE, phone TEXT NOT NULL DEFAULT '', salt TEXT NOT NULL, password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('customer','merchant','platform_admin')), establishment_id TEXT REFERENCES establishments(id), created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS products (id TEXT PRIMARY KEY, establishment_id TEXT NOT NULL REFERENCES establishments(id) ON DELETE CASCADE, name TEXT NOT NULL, description TEXT NOT NULL, price_cents INTEGER NOT NULL CHECK(price_cents >= 0), category TEXT NOT NULL, available INTEGER NOT NULL DEFAULT 1, archived INTEGER NOT NULL DEFAULT 0, artwork TEXT NOT NULL DEFAULT 'regional', add_ons_json TEXT NOT NULL DEFAULT '[]');
+CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, display_id TEXT NOT NULL UNIQUE, customer_id TEXT NOT NULL REFERENCES users(id), establishment_id TEXT NOT NULL REFERENCES establishments(id), address_json TEXT NOT NULL, payment_agreement TEXT NOT NULL CHECK(payment_agreement IN ('at_delivery','agree_with_establishment')), delivery_fee_cents INTEGER NOT NULL, subtotal_cents INTEGER NOT NULL, total_cents INTEGER NOT NULL, status TEXT NOT NULL CHECK(status IN ('received','preparing','out_for_delivery','delivered','cancelled')), cancellation_request_at TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS order_items (id TEXT PRIMARY KEY, order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE, product_id TEXT NOT NULL REFERENCES products(id), product_name TEXT NOT NULL, unit_price_cents INTEGER NOT NULL, quantity INTEGER NOT NULL CHECK(quantity > 0), add_ons_json TEXT NOT NULL DEFAULT '[]', note TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS order_events (id TEXT PRIMARY KEY, order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE, status TEXT NOT NULL, occurred_at TEXT NOT NULL, responsible TEXT NOT NULL, note TEXT NOT NULL DEFAULT '');
+CREATE INDEX IF NOT EXISTS idx_products_establishment ON products(establishment_id, available);
+CREATE INDEX IF NOT EXISTS idx_orders_customer ON orders(customer_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_orders_establishment ON orders(establishment_id, created_at);`);
+if (!db.prepare('PRAGMA table_info(products)').all().some((column) => column.name === 'archived')) {
+  db.exec('ALTER TABLE products ADD COLUMN archived INTEGER NOT NULL DEFAULT 0');
+}
+}
