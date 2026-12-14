@@ -76,3 +76,40 @@ test('endereços por titular, checkout pelo endereço salvo e snapshot imutável
   await request('DELETE',path,200,a);
   assert.deepEqual((await request('GET','orders/'+order.id,200,a)).data.address,saved);
 });
+
+test('produção recusa origem ausente, HTTP, URL divergente e SMTP incompleto', async () => {
+  const { spawnSync } = await import('node:child_process');
+  for (const invalid of [{APP_ORIGIN:''},{APP_ORIGIN:'http://localhost:5173'},
+    {APP_URL:'https://outro.example.invalid'},{MAIL_MODE:'smtp'},{NODE_ENV:'prod'}]) {
+    const result = spawnSync(process.execPath,['api/config.mjs'],{
+      windowsHide:true,env:{SystemRoot:process.env.SystemRoot,NODE_ENV:'production',
+        APP_ORIGIN:'https://loja.example.invalid', ...invalid},
+    });
+    assert.equal(result.status,1);
+    assert.match(String(result.stderr),/APP_ORIGIN|SMTP|NODE_ENV/);
+  }
+});
+
+test('cadastro exige e-mail apto à recuperação e senha com conteúdo', async t => {
+  const { request, close } = await launch();
+  t.after(close);
+  for (const invalid of [{email:'a,b@example.invalid'},{password:' '.repeat(10)}])
+    await request('POST','auth/register',400,'',{...registration,...invalid});
+});
+
+test('produção entrega a SPA em link profundo sem expor documentação ou dados', async t => {
+  const { mkdirSync, writeFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { root,url,close,request } = await launch('production');
+  t.after(close);
+  mkdirSync(join(root,'dist'));
+  writeFileSync(join(root,'dist/index.html'),'<title>Pertô</title>');
+  for (const path of ['/pedidos/abc','/recuperar-senha','/admin']) {
+    const response = await fetch(url+path);
+    assert.equal(await response.text(),'<title>Pertô</title>');
+    assert.equal(response.headers.get('x-frame-options'),'DENY');
+  }
+  for (const path of ['/docs/openapi.json','/data/delivery-local.sqlite','/api/server.mjs'])
+    assert.equal((await fetch(url+path)).status,404);
+  await request('GET','health',200);
+});

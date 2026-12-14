@@ -61,7 +61,7 @@ export function handleError(res, error) {
 }
 
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
-  '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+  '.svg': 'image/svg+xml', '.woff': 'font/woff', '.woff2': 'font/woff2' };
 export async function servePage(req, res, pathname) {
   if (req.method !== 'GET') fail(405, 'Método não permitido.');
   if (!isProduction && pathname === '/') return send(res, 200, { service: 'Pertô API' });

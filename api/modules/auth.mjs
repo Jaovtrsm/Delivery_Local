@@ -3,6 +3,7 @@ import { promisify } from 'node:util';
 import { db } from '../database/connection.mjs';
 import { fail, send } from '../http.mjs';
 import { cookie, issue, readSession, revoke } from './sessions.mjs';
+import { mailbox } from './mail.mjs';
 import { limiter } from './attempts.mjs';
 
 const checkLimit = limiter();
@@ -56,7 +57,8 @@ export async function account({ req, res, id, body }) {
   if (register) {
     const name = typeof body.name === 'string' ? body.name.trim() : '';
     const phone = body.phone ?? '';
-    if (!name || name.length > 100 || typeof phone !== 'string' || phone.length > 30 || password.length < 8) {
+    if (!mailbox(email)) fail(400, 'E-mail inválido.');
+    if (!name || name.length > 100 || typeof phone !== 'string' || phone.length > 30 || password.trim().length < 8) {
       fail(400, 'Confira nome, telefone e senha de pelo menos 8 caracteres.');
     }
     const salt = randomBytes(16).toString('hex');
@@ -70,7 +72,7 @@ export async function account({ req, res, id, body }) {
     if (expected.length !== actual.length || !timingSafeEqual(expected, actual) || !existing) {
       fail(401, 'E-mail ou senha incorretos.');
     }
-    user = db.prepare('SELECT * FROM users WHERE id=? AND password_hash=?').get(existing.id, existing.password_hash);
+    user = db.prepare('SELECT * FROM users WHERE id=? AND password_hash=? AND email=?').get(existing.id, existing.password_hash, email);
     if (!user || !linked(user) || (body.access !== undefined && body.access !== user.role &&
         !(body.access === 'store' && ['merchant','applicant'].includes(user.role)))) fail(403, 'Acesso não autorizado.');
     success();

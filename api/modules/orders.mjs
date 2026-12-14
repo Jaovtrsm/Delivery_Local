@@ -85,6 +85,9 @@ function createOrder(user, body) {
     if (!Number.isSafeInteger(subtotal + store.delivery_fee_cents)) orderError(400, 'Total inválido.');
     return { product, quantity, chosen, note: clean(item.note, 300) };
   });
+  if (body.expectedTotalCents !== undefined && body.expectedTotalCents !== subtotal + store.delivery_fee_cents) {
+    orderError(409, 'Os preços mudaram. Atualize a sacola e confira o total antes de confirmar.');
+  }
   if (subtotal < store.min_order_cents) {
     orderError(400, 'Pedido mínimo: ' + (store.min_order_cents / 100).toFixed(2) + '.');
   }

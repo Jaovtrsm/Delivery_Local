@@ -158,7 +158,17 @@ function ClientData({ children, initial }: { children: ReactNode; initial: Clien
       const mapped = items.map(mapApiEstablishment);
       establishments.splice(0, establishments.length, ...mapped);
       setCatalogError(false);
-      setState((current) => ({ ...current }));
+      setState(current => {
+        const store = mapped.find(s => s.id === current.cartEstablishmentId);
+        if (!store) return { ...current };
+        const cartItems = current.cartItems.map(item => {
+          const product = store.products.find(p => p.id === item.productId);
+          if (!product) return item;
+          const addOns = item.addOns.map(old => product.addOns?.find(a => a.id === old.id) ?? old);
+          return { ...item, name: product.name, unitPriceCents: product.priceCents, addOns };
+        });
+        return { ...current, cartItems };
+      });
     }).catch(() => { if (live) setCatalogError(true); })
       .finally(() => { if (live) setCatalogPending(false); });
     void refreshCatalog();
@@ -280,6 +290,7 @@ function ClientData({ children, initial }: { children: ReactNode; initial: Clien
     if (!state.signedIn) return null;
     const order = await apiRequest<ClientOrder>('/orders', { method: 'POST', body: JSON.stringify({
       establishmentId: establishment.id,
+      expectedTotalCents: cartTotalCents,
       address,
       paymentAgreement: paymentAgreement ?? 'at_delivery',
       items: state.cartItems.map((item) => ({ productId: item.productId, quantity: item.quantity, addOns: item.addOns, note: item.note })),

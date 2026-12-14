@@ -325,3 +325,10 @@ test('RF05 adicionais desconhecidos, repetidos ou malformados e loja fechada', a
   try { await create(orderBody,400); }
   finally { await request('PATCH','merchant/profile',200,merchant,{isOpen:true}); }
 });
+
+test('RF05 total apresentado desatualizado exige nova confirmação sem gravar', async () => {
+  const count = (await get('orders')).length;
+  await create({...orderBody,expectedTotalCents:1},409);
+  assert.equal((await get('orders')).length,count);
+  assert.equal((await create({...orderBody,expectedTotalCents:7300})).totalCents,7300);
+});

@@ -25,3 +25,20 @@ if (process.env.APP_ORIGIN) {
       (isProduction && url.protocol !== 'https:')) throw Error('APP_ORIGIN inválida.');
   origins.add(url.origin);
 }
+
+if (!['test', 'development', 'production'].includes(environment)) throw Error('NODE_ENV inválido.');
+if (isProduction && (!process.env.APP_ORIGIN ||
+    (process.env.APP_URL !== undefined && process.env.APP_URL !== process.env.APP_ORIGIN))) {
+  throw Error('Produção exige APP_ORIGIN HTTPS e APP_URL correspondente.');
+}
+if (environment !== 'test' && !['disabled', 'smtp'].includes(process.env.MAIL_MODE ?? 'disabled')) {
+  throw Error('MAIL_MODE inválido.');
+}
+if (environment !== 'test' && process.env.MAIL_MODE === 'smtp') {
+  const { SMTP_HOST, SMTP_USER, SMTP_PASS, MAIL_FROM, SMTP_PORT, SMTP_SECURE } = process.env;
+  const portNumber = Number(SMTP_PORT);
+  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS || !MAIL_FROM || !Number.isInteger(portNumber) ||
+      portNumber < 1 || portNumber > 65535 || !['true', 'false'].includes(SMTP_SECURE)) {
+    throw Error('Configuração SMTP incompleta.');
+  }
+}

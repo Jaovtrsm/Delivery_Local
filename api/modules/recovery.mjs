@@ -9,7 +9,7 @@ import { deliver } from './mail.mjs';
 
 const requests = limiter(3, 15 * 60_000);
 const attempts = limiter(6, 15 * 60_000);
-const base = process.env.APP_URL ?? (isProduction ? undefined : 'http://localhost:5173');
+const base = process.env.APP_URL ?? (isProduction ? process.env.APP_ORIGIN : 'http://localhost:5173');
 if (base && !origins.has(base)) throw Error('APP_URL deve ser uma origem autorizada.');
 
 export function recover({ req, res, body }) {

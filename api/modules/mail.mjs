@@ -18,8 +18,6 @@ async function transport(message) {
   }
   if (env.MAIL_MODE !== 'smtp') return 'disabled';
   const port = Number(env.SMTP_PORT);
-  if (!env.SMTP_HOST || !env.SMTP_USER || !env.SMTP_PASS || !env.MAIL_FROM ||
-      !Number.isInteger(port) || port < 1 || port > 65535 || !['true','false'].includes(env.SMTP_SECURE)) throw Error();
   const { default: nodemailer } = await import('nodemailer');
   const secure = env.SMTP_SECURE === 'true';
   const client = nodemailer.createTransport({

@@ -1,3 +1,4 @@
+import { db } from './database/connection.mjs';
 import { recover, reset } from './modules/recovery.mjs';
 import { inbox, apply, mine, edit, review, decide } from './modules/applications.mjs';
 import { createAdmin } from './modules/platform.mjs';
@@ -13,14 +14,17 @@ const either = [...customer, ...merchant];
 // Uma rota é pública somente quando declarada com lista vazia.
 const admins = ['platform_admin'];
 const stores = ['applicant','merchant'];
-const routes = {
+export const routes = {
   'auth/recovery': { POST: [[], recover] },
   'auth/reset': { POST: [[], reset] },
   notifications: { GET: [stores,inbox], PATCH: [stores,inbox] },
   applications: { POST: [[], apply], GET: [stores, mine], PATCH: [['applicant'], edit] },
   'admin/applications': { GET: [admins, review], POST: [admins, decide] },
   'admin/accounts': { POST: [admins, createAdmin] },
-  health: { GET: [[], ({ res }) => send(res, 200, { status: 'ok', database: 'sqlite' })] },
+  health: { GET: [[], ({ res }) => {
+    db.prepare('SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1').get();
+    send(res, 200, { status: 'ok', database: 'sqlite' });
+  }] },
   'auth/register': { POST: [[], account] },
   'auth/login': { POST: [[], account] },
   'auth/logout': { POST: [[], account] },
