@@ -102,3 +102,5 @@ O lojista pode recusar pedidos recebidos da própria loja sem justificar. O banc
 ## Administração
 
 Com a API parada, após o procedimento de migração, use no terminal local `node api/bootstrap.mjs` com o mesmo ambiente da API. Nome, e-mail, senha e confirmação têm entrada oculta. Use senha exclusiva e longa, mínimo de oito caracteres. Não passe argumentos. V5 garante um único principal. Entre em /admin para criar administradores comuns. A conta principal também usa a sessão normal.
+
+V6 cria o perfil applicant, solicitações e decisões. Em /estabelecimento envie os dados e entre para acompanhar ou corrigir. Em /admin confira os dados e registre a decisão. A aprovação encerra as sessões anteriores. Entre novamente em /lojista/entrar e configure a loja antes de abrir.

@@ -71,7 +71,8 @@ export async function account({ req, res, id, body }) {
       fail(401, 'E-mail ou senha incorretos.');
     }
     user = db.prepare('SELECT * FROM users WHERE id=? AND password_hash=?').get(existing.id, existing.password_hash);
-    if (!user || !linked(user) || (body.access !== undefined && body.access !== user.role)) fail(403, 'Acesso não autorizado.');
+    if (!user || !linked(user) || (body.access !== undefined && body.access !== user.role &&
+        !(body.access === 'store' && ['merchant','applicant'].includes(user.role)))) fail(403, 'Acesso não autorizado.');
     success();
   }
   db.exec('BEGIN IMMEDIATE');

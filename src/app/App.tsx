@@ -12,6 +12,7 @@ import { MerchantEntry } from '../features/merchant/MerchantPages';
 
 export default function App() {
   return <BrowserRouter><ClientProvider><Routes>
+    <Route path="/estabelecimento" element={<Platform applicant />} />
     <Route path="/admin" element={<Platform />} />
     <Route path="/lojista/*" element={<MerchantEntry/>} />
     <Route element={<ClientLayout />}>

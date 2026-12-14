@@ -97,3 +97,26 @@ export function principal(db) {
     CREATE TRIGGER revoke_principal AFTER UPDATE OF principal ON users
     BEGIN UPDATE sessions SET revoked_at=unixepoch()*1000 WHERE user_id=OLD.id AND revoked_at IS NULL; END;`);
 }
+
+export function applications(db) {
+  rebuild(db, 'users', `CREATE TABLE next_users(
+    id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    phone TEXT NOT NULL DEFAULT '', salt TEXT NOT NULL, password_hash TEXT NOT NULL,
+    role TEXT NOT NULL CHECK(role IN ('customer','merchant','platform_admin','applicant')),
+    establishment_id TEXT REFERENCES establishments(id), created_at TEXT NOT NULL,
+    principal INTEGER NOT NULL DEFAULT 0 CHECK(principal=0 OR (principal=1 AND role='platform_admin'))
+  )`, 'id,name,email,phone,salt,password_hash,role,establishment_id,created_at,principal');
+  db.exec(`CREATE TABLE applications(
+    applicant TEXT PRIMARY KEY NOT NULL REFERENCES users(id), store TEXT NOT NULL,
+    document TEXT NOT NULL UNIQUE, address TEXT NOT NULL CHECK(json_valid(address)),
+    status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+    revision INTEGER NOT NULL DEFAULT 1, submitted TEXT NOT NULL
+  );
+  CREATE TABLE decisions(
+    id INTEGER PRIMARY KEY, applicant TEXT NOT NULL REFERENCES applications(applicant),
+    reviewer TEXT NOT NULL REFERENCES users(id), decided TEXT NOT NULL,
+    revision INTEGER NOT NULL, status TEXT NOT NULL CHECK(status IN ('approved','rejected')),
+    reason TEXT, CHECK(status='approved' OR (reason IS NOT NULL AND length(trim(reason))>0)),
+    UNIQUE(applicant, revision)
+  );`);
+}
