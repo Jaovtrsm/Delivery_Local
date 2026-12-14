@@ -37,7 +37,7 @@ export async function apiRequest<T>(route: string, init: RequestInit = {}): Prom
   return data as T;
 }
 
-export type ApiUser = ClientProfile & { id: string; role: 'customer' | 'merchant' | 'platform_admin'; establishmentId: string | null };
+export type ApiUser = ClientProfile & { id: string; principal: boolean; role: 'customer' | 'merchant' | 'platform_admin'; establishmentId: string | null };
 export type ApiEstablishment = Omit<Establishment, 'open' | 'products'> & { open?: boolean; isOpen?: boolean; products: Establishment['products'] };
 export type ApiOrder = ClientOrder & { customerName?: string; simulation?: boolean };
 

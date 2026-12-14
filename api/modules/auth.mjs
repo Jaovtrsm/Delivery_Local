@@ -7,11 +7,11 @@ import { limiter } from './attempts.mjs';
 
 const checkLimit = limiter();
 const derive = promisify(scrypt);
-const hash = (password, salt) => derive(password, salt, 64, { N: 16384, r: 8, p: 1 });
+export const hash = (password, salt) => derive(password, salt, 64, { N: 16384, r: 8, p: 1 });
 const fakeSalt = randomBytes(16).toString('hex');
 
 function publicUser(u) {
-  return { id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role, establishmentId: u.establishment_id };
+  return { principal: Boolean(u.principal), id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role, establishmentId: u.establishment_id };
 }
 
 function linked(user) {
@@ -24,10 +24,10 @@ export function authorize(req, roles) {
   const user = readSession(db, req);
   if (!user) fail(401, 'Entre para continuar.');
   if (!linked(user) || !roles.includes(user.role)) fail(403, 'Acesso não autorizado.');
-  return { sub: user.id, role: user.role, establishmentId: user.establishment_id };
+  return { principal: Boolean(user.principal), sub: user.id, role: user.role, establishmentId: user.establishment_id };
 }
 
-function credentials(body, register) {
+export function credentials(body, register) {
   if (typeof body.email !== 'string' || body.email.length > 160 ||
       typeof body.password !== 'string' || (register && Buffer.byteLength(body.password) > 1024)) {
     fail(400, 'Credenciais inválidas.');

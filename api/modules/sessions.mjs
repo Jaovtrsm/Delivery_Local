@@ -36,7 +36,7 @@ export function revokeUserSessions(db, userId) {
 export function readSession(db, req) {
   const hash = currentHash(req);
   if (!hash) return null;
-  return db.prepare(`SELECT u.id, u.name, u.email, u.phone, u.role, u.establishment_id
+  return db.prepare(`SELECT u.principal, u.id, u.name, u.email, u.phone, u.role, u.establishment_id
     FROM sessions s JOIN users u ON u.id=s.user_id
     WHERE s.token_hash=? AND s.revoked_at IS NULL AND s.expires_at>?`).get(hash, Date.now()) ?? null;
 }

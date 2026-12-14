@@ -98,3 +98,7 @@ O lojista pode recusar pedidos recebidos da própria loja sem justificar. O banc
 - Recuperação de senha por e-mail, notificações externas, pagamentos online, chat e rastreamento GPS não são implementados.
 - Sacola, favoritos, avaliações e edições locais de perfil são temporários. Os dados originais do perfil vêm da API. Não há sincronização das preferências entre dispositivos.
 - Análise de cancelamento em preparo e homologação final permanecem pendentes.
+
+## Administração
+
+Com a API parada, após o procedimento de migração, use no terminal local `node api/bootstrap.mjs` com o mesmo ambiente da API. Nome, e-mail, senha e confirmação têm entrada oculta. Use senha exclusiva e longa, mínimo de oito caracteres. Não passe argumentos. V5 garante um único principal. Entre em /admin para criar administradores comuns. A conta principal também usa a sessão normal.

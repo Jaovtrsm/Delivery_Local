@@ -89,3 +89,11 @@ export function addressBook(db) {
   );
   CREATE INDEX idx_addresses_customer ON customer_addresses(customer_id);`);
 }
+
+export function principal(db) {
+  db.exec(`ALTER TABLE users ADD COLUMN principal INTEGER NOT NULL DEFAULT 0
+    CHECK(principal=0 OR (principal=1 AND role='platform_admin'));
+    CREATE UNIQUE INDEX one_principal ON users(principal) WHERE principal=1;
+    CREATE TRIGGER revoke_principal AFTER UPDATE OF principal ON users
+    BEGIN UPDATE sessions SET revoked_at=unixepoch()*1000 WHERE user_id=OLD.id AND revoked_at IS NULL; END;`);
+}

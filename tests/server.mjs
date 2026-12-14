@@ -53,7 +53,7 @@ export async function launch(mode = 'test', existing, options = {}) {
       assert.ok(allowed.includes(response.status), method + ' ' + path + ' HTTP ' + response.status + ' ' + (data.error || ''));
       return { data, headers: response.headers, status: response.status, cookie: response.headers.get('set-cookie')?.split(';')[0] };
     }
-    return { db, request, close, url };
+    return { root, db, request, close, url };
   } catch (error) {
     await close();
     throw error;

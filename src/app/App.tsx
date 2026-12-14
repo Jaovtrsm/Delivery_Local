@@ -1,3 +1,4 @@
+import { Platform } from '../features/Platform';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ClientProvider } from '../features/client/ClientProvider';
 import { ClientLayout } from '../features/client/ClientLayout';
@@ -11,6 +12,7 @@ import { MerchantEntry } from '../features/merchant/MerchantPages';
 
 export default function App() {
   return <BrowserRouter><ClientProvider><Routes>
+    <Route path="/admin" element={<Platform />} />
     <Route path="/lojista/*" element={<MerchantEntry/>} />
     <Route element={<ClientLayout />}>
       <Route path="/" element={<HomePage />} />

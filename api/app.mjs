@@ -1,3 +1,4 @@
+import { createAdmin } from './modules/platform.mjs';
 import { addresses } from './modules/addresses.mjs';
 import { send, readBody, checkOrigin, handleError, fail, servePage } from './http.mjs';
 import { account, authorize } from './modules/auth.mjs';
@@ -8,7 +9,9 @@ const customer = ['customer'];
 const merchant = ['merchant'];
 const either = [...customer, ...merchant];
 // Uma rota é pública somente quando declarada com lista vazia.
+const admins = ['platform_admin'];
 const routes = {
+  'admin/accounts': { POST: [admins, createAdmin] },
   health: { GET: [[], ({ res }) => send(res, 200, { status: 'ok', database: 'sqlite' })] },
   'auth/register': { POST: [[], account] },
   'auth/login': { POST: [[], account] },
@@ -56,7 +59,7 @@ export async function app(req, res) {
     if (req.method !== 'GET') checkOrigin(req);
     const body = req.method === 'GET' ? {} : await readBody(req);
     const session = authorize(req, roles);
-    if (['role','admin','isAdmin','establishment_id','customerId','customer_id','owner_user_id','userId'].some(k => Object.hasOwn(body,k)) ||
+    if (['principal','isPrincipal','role','admin','isAdmin','establishment_id','customerId','customer_id','owner_user_id','userId'].some(k => Object.hasOwn(body,k)) ||
         (Object.hasOwn(body,'establishmentId') && !(area === 'orders' && req.method === 'POST'))) {
       fail(400, 'Campos não permitidos.');
     }

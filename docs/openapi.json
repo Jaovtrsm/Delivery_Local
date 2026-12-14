@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Pertô",
-    "version": "2.0.0",
-    "description": "Sessão opaca por 12 h. Escritas exigem origem autorizada ou, sem Origin e Referer, X-Perto-Request: 1. Enviar application/json quando houver corpo. Erros JSON em error. Login opcionalmente restringe access a customer ou merchant. No checkout, address.id seleciona um endereço próprio e prevalece sobre os campos informados."
+    "version": "3.0.0",
+    "description": "Sessão opaca por 12 h. Escritas exigem origem autorizada ou, sem Origin e Referer, X-Perto-Request: 1. Enviar application/json quando houver corpo. Erros JSON em error. Login opcionalmente restringe access a customer, merchant, applicant ou platform_admin. No checkout, address.id seleciona um endereço próprio e prevalece sobre os campos informados."
   },
   "servers": [
     {
@@ -1235,6 +1235,50 @@
             "session": []
           }
         ]
+      }
+    },
+    "/admin/accounts": {
+      "post": {
+        "summary": "Criar administrador comum (somente principal)",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Sucesso"
+          },
+          "default": {
+            "description": "Erro JSON em error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "email",
+                  "password"
+                ]
+              }
+            }
+          }
+        }
       }
     }
   }
