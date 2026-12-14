@@ -7,8 +7,8 @@ import {
   type ReactNode,
 } from 'react';
 import { findEstablishment, findProduct } from '../../data/mock/establishments';
-import { loadClientState, saveClientState } from '../../services/clientStorage';
-import { apiRequest, mapApiEstablishment, type ApiEstablishment, type ApiUser } from '../../services/api';
+import { freshState, purgeLegacyState } from '../../services/clientStorage';
+import { apiRequest, sessionChannel, bindSession, exitSession, mapApiEstablishment, type ApiEstablishment, type ApiUser } from '../../services/api';
 import { establishments } from '../../data/mock/establishments';
 import type {
   AddOn,
@@ -39,9 +39,9 @@ type ClientContextValue = {
   removeCartItem: (cartItemId: string) => void;
   clearCart: () => void;
   setSelectedAddress: (addressId: string) => void;
-  addAddress: (address: Omit<DeliveryAddress, 'id'>) => string;
-  updateAddress: (addressId: string, address: Omit<DeliveryAddress, 'id'>) => void;
-  removeAddress: (addressId: string) => void;
+  addAddress: (address: Omit<DeliveryAddress, 'id'>) => Promise<string>;
+  updateAddress: (addressId: string, address: Omit<DeliveryAddress, 'id'>) => Promise<void>;
+  removeAddress: (addressId: string) => Promise<void>;
   createOrder: (paymentAgreement?: ClientOrder['paymentAgreement']) => Promise<ClientOrder | null>;
   cancelReceivedOrder: (orderId: string) => Promise<boolean>;
   requestPreparationCancellation: (orderId: string) => Promise<boolean>;
@@ -51,7 +51,7 @@ type ClientContextValue = {
   updateProfile: (profile: ClientProfile) => void;
   signInDemo: (email: string, password: string) => Promise<void>;
   createDemoAccount: (profile: ClientProfile, password: string) => Promise<void>;
-  signOutDemo: () => void;
+  signOutDemo: () => Promise<void>;
   toggleFavorite: (establishmentId: string) => void;
 };
 
@@ -70,12 +70,82 @@ function newId(prefix: string) {
 }
 
 export function ClientProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<ClientState>(loadClientState);
+  const [initial, setInitial] = useState<ClientState | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
+  useEffect(() => {
+    purgeLegacyState();
+    let active = true;
+    let identity: string | undefined;
+    const reset = () => {
+      if (!active) return;
+      active = false;
+      setInitial(null);
+      const login = location.pathname.startsWith('/lojista') ? '/lojista/entrar' : '/entrar';
+      window.location.replace(login);
+    };
+    const check = async () => {
+      try {
+        const { user } = await apiRequest<{ user: ApiUser | null }>('/auth/me');
+        if (!active) return;
+        const id = user?.id ?? '';
+        if (identity !== undefined && identity !== id) return reset();
+        if (identity === undefined) {
+          identity = id;
+          bindSession(id);
+          setInitial(freshState(user?.role === 'customer' ? user : undefined));
+        }
+        setUnavailable(false);
+      } catch {
+        if (active) setUnavailable(true);
+      }
+    };
+    const restore = (event: PageTransitionEvent) => { if (event.persisted) window.location.reload(); };
+    window.addEventListener('pageshow', restore);
+    const changed = (event: Event) => { identity = (event as CustomEvent<string>).detail; };
+    const channel = sessionChannel;
+    if (channel) channel.onmessage = reset;
+    window.addEventListener('perto-expired', reset);
+    window.addEventListener('perto-login', changed);
+    window.addEventListener('focus', check);
+    const timer = window.setInterval(check, 30000);
+    void check();
+    return () => {
+      active = false;
+      if (channel) channel.onmessage = null;
+      window.clearInterval(timer);
+      window.removeEventListener('perto-expired', reset);
+      window.removeEventListener('perto-login', changed);
+      window.removeEventListener('focus', check);
+      window.removeEventListener('pageshow', restore);
+    };
+  }, []);
+  if (!initial) return unavailable
+    ? <p role="alert">Não foi possível consultar a sessão. <button onClick={() => location.reload()}>Tentar novamente</button></p>
+    : <p role="status">Verificando sessão…</p>;
+  return <ClientData initial={initial}>
+    {unavailable && <p role="alert">Não foi possível verificar sua sessão.</p>}
+    {children}
+  </ClientData>;
+}
+
+function ClientData({ children, initial }: { children: ReactNode; initial: ClientState }) {
+  const [state, setState] = useState(initial);
+  const [catalogPending, setCatalogPending] = useState(true);
   const [catalogError, setCatalogError] = useState(false);
+  const [ordersError, setOrdersError] = useState(false);
+  const [addressError, setAddressError] = useState(false);
+  const [loadingAddresses, setLoadingAddresses] = useState(initial.signedIn);
+  const [owner, setOwner] = useState(0);
 
   useEffect(() => {
-    saveClientState(state);
-  }, [state]);
+    if (!state.signedIn) return;
+    let live = true;
+    apiRequest<DeliveryAddress[]>('/addresses').then(addresses => {
+      if (live) setState(current => ({ ...current, addresses, selectedAddressId: addresses[0]?.id ?? '' }));
+    }).catch(() => { if (live) setAddressError(true); })
+      .finally(() => { if (live) setLoadingAddresses(false); });
+    return () => { live = false; };
+  }, [state.signedIn, owner]);
 
   useEffect(() => {
     let live = true;
@@ -85,14 +155,11 @@ export function ClientProvider({ children }: { children: ReactNode }) {
       establishments.splice(0, establishments.length, ...mapped);
       setCatalogError(false);
       setState((current) => ({ ...current }));
-    }).catch(() => { if (live) setCatalogError(true); });
+    }).catch(() => { if (live) setCatalogError(true); })
+      .finally(() => { if (live) setCatalogPending(false); });
     void refreshCatalog();
     const timer = window.setInterval(refreshCatalog, 15_000);
-    apiRequest<{ user: ApiUser | null }>('/auth/me').then(({ user }) => {
-      if (!live) return;
-      if (user?.role === 'customer') setState((current) => ({ ...current, signedIn: true, profile: { name: user.name, email: user.email, phone: user.phone } }));
-      else setState((current) => current.signedIn ? { ...current, signedIn: false } : current);
-    }).catch(() => undefined);
+
     return () => { live = false; window.clearInterval(timer); };
   }, []);
 
@@ -101,12 +168,13 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     let live = true;
     const refresh = () => apiRequest<ClientOrder[]>('/orders').then((remote) => {
       if (!live) return;
+      setOrdersError(false);
       setState((current) => ({ ...current, orders: remote }));
-    }).catch(() => undefined);
+    }).catch(() => { if (live) setOrdersError(true); });
     void refresh();
     const timer = window.setInterval(refresh, 5_000);
     return () => { live = false; window.clearInterval(timer); };
-  }, [state.signedIn]);
+  }, [state.signedIn, owner]);
 
   const selectedAddress = state.addresses.find((address) => address.id === state.selectedAddressId);
   const cartEstablishment = state.cartEstablishmentId
@@ -212,26 +280,19 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     setState((current) => ({ ...current, selectedAddressId: addressId }));
   }
 
-  function addAddress(address: Omit<DeliveryAddress, 'id'>) {
-    const id = newId('address');
-    setState((current) => ({
-      ...current,
-      addresses: [...current.addresses, { ...address, id }],
-      selectedAddressId: id,
-    }));
-    return id;
+  async function addAddress(address: Omit<DeliveryAddress, 'id'>) {
+    const saved = await apiRequest<DeliveryAddress>('/addresses', { method: 'POST', body: JSON.stringify(address) });
+    setState(current => ({ ...current, addresses: [...current.addresses, saved], selectedAddressId: saved.id }));
+    return saved.id;
   }
 
-  function updateAddress(addressId: string, address: Omit<DeliveryAddress, 'id'>) {
-    setState((current) => ({
-      ...current,
-      addresses: current.addresses.map((item) =>
-        item.id === addressId ? { ...address, id: addressId } : item,
-      ),
-    }));
+  async function updateAddress(addressId: string, address: Omit<DeliveryAddress, 'id'>) {
+    const saved = await apiRequest<DeliveryAddress>('/addresses/' + addressId, { method: 'PATCH', body: JSON.stringify(address) });
+    setState(current => ({ ...current, addresses: current.addresses.map(item => item.id === addressId ? saved : item) }));
   }
 
-  function removeAddress(addressId: string) {
+  async function removeAddress(addressId: string) {
+    await apiRequest('/addresses/' + addressId, { method: 'DELETE' });
     setState((current) => {
       const addresses = current.addresses.filter((address) => address.id !== addressId);
       return {
@@ -342,20 +403,31 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     setState((current) => ({ ...current, profile }));
   }
 
+  function startAccount(user: ApiUser) {
+    window.dispatchEvent(new CustomEvent('perto-login', { detail: user.id }));
+    setLoadingAddresses(true);
+    setAddressError(false);
+    setOrdersError(false);
+    setOwner(n => n + 1);
+    setState(current => freshState(user, current));
+  }
+
   async function signInDemo(email: string, password: string) {
-    const result = await apiRequest<{ user: ApiUser }>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
-    if (result.user.role !== 'customer') { void apiRequest('/auth/logout', { method: 'POST' }).catch(() => undefined); throw new Error('Use o acesso específico do estabelecimento.'); }
-    setState((current) => ({ ...current, signedIn: true, profile: { name: result.user.name, email: result.user.email, phone: result.user.phone } }));
+    const { user } = await apiRequest<{ user: ApiUser }>('/auth/login', {
+      method: 'POST', body: JSON.stringify({ email, password, access: 'customer' }),
+    });
+    startAccount(user);
   }
 
   async function createDemoAccount(profile: ClientProfile, password: string) {
-    await apiRequest<{ user: ApiUser }>('/auth/register', { method: 'POST', body: JSON.stringify({ ...profile, password }) });
-    setState((current) => ({ ...current, profile, signedIn: true }));
+    const { user } = await apiRequest<{ user: ApiUser }>('/auth/register', { method: 'POST', body: JSON.stringify({ ...profile, password }) });
+    startAccount(user);
   }
 
-  function signOutDemo() {
-    void apiRequest('/auth/logout', { method: 'POST' }).catch(() => undefined);
-    setState((current) => ({ ...current, signedIn: false }));
+  async function signOutDemo() {
+    await apiRequest('/auth/logout', { method: 'POST' });
+    setState(freshState());
+    exitSession();
   }
 
   function toggleFavorite(establishmentId: string) {
@@ -398,7 +470,11 @@ export function ClientProvider({ children }: { children: ReactNode }) {
     [state, selectedAddress, cartEstablishment, cartSubtotalCents, cartTotalCents],
   );
 
-  return <ClientContext.Provider value={value}>
+  if (catalogPending && !location.pathname.startsWith('/lojista')) return <p role="status">Consultando catálogo…</p>;
+  if (loadingAddresses) return <p role="status">Consultando endereços…</p>;
+  return <ClientContext.Provider key={owner} value={value}>
+    {ordersError && <p role="alert">Não foi possível atualizar os pedidos.</p>}
+    {addressError && <p role="alert">Erro ao carregar endereços. Atualize a página para tentar novamente.</p>}
     {catalogError && <p role="alert">Não foi possível atualizar o catálogo. Verifique sua conexão.</p>}
     {children}
   </ClientContext.Provider>;

@@ -1,8 +1,24 @@
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
-import { root, isProduction } from './config.mjs';
+import { root, isProduction, origins } from './config.mjs';
 
-export const clean = (value, max = 250) => String(value ?? '').trim().slice(0, max);
+export function clean(value = '', max = 250) {
+  if (typeof value !== 'string' || value.length > max) fail(400, 'Texto inválido ou longo demais.');
+  return value.trim();
+}
+
+export function checkOrigin(req) {
+  const { origin, referer } = req.headers;
+  if (req.headers['sec-fetch-site'] === 'cross-site') fail(403, 'Origem não permitida.');
+  let source = origin;
+  if (source === undefined && referer) {
+    try { source = new URL(referer).origin; } catch { fail(403, 'Origem inválida.'); }
+  }
+  // Sem Origin/Referer, aceitar apenas cliente explícito. A API não habilita CORS.
+  if (source === undefined ? req.headers['x-perto-request'] !== '1' : !origins.has(source)) {
+    fail(403, 'Origem não permitida.');
+  }
+}
 export function fail(status, message) {
   throw Object.assign(new Error(message), { status });
 }
@@ -17,9 +33,9 @@ export async function readBody(req) {
   if (Number(req.headers['content-length']) > max) fail(413, 'Requisição muito grande.');
   const chunks = [];
   let size = 0;
-  for await (const chunk of req) {
+  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
     size += chunk.length;
-    if (size > max) fail(413, 'Requisição muito grande.');
+    if (size > max) { req.resume(); fail(413, 'Requisição muito grande.'); }
     chunks.push(chunk);
   }
   if (!size) return {};

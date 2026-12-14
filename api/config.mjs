@@ -15,3 +15,13 @@ export const loginWindow = Number(process.env.LOGIN_WINDOW_MS ?? 300_000);
 if (![loginLimit, loginWindow].every(n => Number.isSafeInteger(n) && n > 0)) {
   throw Error('Limites de login inválidos.');
 }
+
+export const origins = new Set(isProduction ? [] : [
+  'http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:3001', 'http://127.0.0.1:3001',
+]);
+if (process.env.APP_ORIGIN) {
+  const url = new URL(process.env.APP_ORIGIN);
+  if (url.origin !== process.env.APP_ORIGIN || !['https:', 'http:'].includes(url.protocol) ||
+      (isProduction && url.protocol !== 'https:')) throw Error('APP_ORIGIN inválida.');
+  origins.add(url.origin);
+}

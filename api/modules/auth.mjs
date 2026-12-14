@@ -27,9 +27,9 @@ export function authorize(req, roles) {
   return { sub: user.id, role: user.role, establishmentId: user.establishment_id };
 }
 
-function credentials(body) {
+function credentials(body, register) {
   if (typeof body.email !== 'string' || body.email.length > 160 ||
-      typeof body.password !== 'string' || Buffer.byteLength(body.password) > 1024) {
+      typeof body.password !== 'string' || (register && Buffer.byteLength(body.password) > 1024)) {
     fail(400, 'Credenciais inválidas.');
   }
   const email = body.email.trim().toLowerCase();
@@ -50,8 +50,8 @@ export async function account({ req, res, id, body }) {
   if (['role','establishmentId','establishment_id','admin','isAdmin'].some(field => Object.hasOwn(body, field))) {
     fail(400, 'Campos não permitidos.');
   }
-  const { email, password } = credentials(body);
   const register = id === 'register';
+  const { email, password } = credentials(body, register);
   let user;
   if (register) {
     const name = typeof body.name === 'string' ? body.name.trim() : '';
@@ -71,7 +71,7 @@ export async function account({ req, res, id, body }) {
       fail(401, 'E-mail ou senha incorretos.');
     }
     user = db.prepare('SELECT * FROM users WHERE id=? AND password_hash=?').get(existing.id, existing.password_hash);
-    if (!user || !linked(user)) fail(403, 'Acesso não autorizado.');
+    if (!user || !linked(user) || (body.access !== undefined && body.access !== user.role)) fail(403, 'Acesso não autorizado.');
     success();
   }
   db.exec('BEGIN IMMEDIATE');

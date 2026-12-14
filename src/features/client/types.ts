@@ -74,6 +74,8 @@ export type OrderEvent = {
   status: OrderStatus;
   occurredAt: string;
   responsible: string;
+  previousStatus?: OrderStatus | null;
+  eventType?: string;
   note?: string;
 };
 

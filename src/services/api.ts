@@ -1,13 +1,39 @@
 import type { ClientOrder, ClientProfile, Establishment } from '../features/client/types';
 
+let currentUser = '';
+let generation = 0;
+export function bindSession(id = '') {
+  currentUser = id;
+  generation++;
+}
+
+export const sessionChannel = 'BroadcastChannel' in window ? new BroadcastChannel('perto-session') : null;
+function notifyTabs() {
+  sessionChannel?.postMessage('changed');
+}
+
+export function exitSession() {
+  bindSession();
+  window.dispatchEvent(new Event('perto-expired'));
+}
+
 export async function apiRequest<T>(route: string, init: RequestInit = {}): Promise<T> {
+  const start = generation;
   const response = await fetch('/api' + route, {
-    ...init,
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', ...init.headers },
+    ...init, credentials: 'same-origin', cache: 'no-store', signal: init.signal ?? AbortSignal.timeout(10000),
+    headers: { 'Content-Type': 'application/json', 'X-Perto-Request': '1',
+      ...(currentUser ? { 'X-Perto-User': currentUser } : {}), ...init.headers },
   });
-  const data = await response.json().catch(() => ({}));
+  if (start !== generation) throw new Error('A sessão mudou.');
+  if (response.status === 401 && route !== '/auth/login') exitSession();
+  if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('Resposta inesperada da API.');
+  const data = await response.json();
+  if (start !== generation) throw new Error('A sessão mudou.');
   if (!response.ok) throw new Error(data.error || 'Não foi possível concluir a solicitação.');
+  if (['/auth/register','/auth/login','/auth/logout'].includes(route)) {
+    bindSession(data.user?.id);
+    notifyTabs();
+  }
   return data as T;
 }
 

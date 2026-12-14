@@ -1,3 +1,4 @@
+import { orderAddress } from './addresses.mjs';
 import { randomUUID } from 'node:crypto';
 import { db, rows } from '../database/connection.mjs';
 import { clean, fail as orderError, send } from '../http.mjs';
@@ -49,10 +50,8 @@ function allocateDisplayId() {
 function createOrder(user, body) {
   const store = db.prepare('SELECT * FROM establishments WHERE id=? AND is_open=1').get(clean(body?.establishmentId, 100));
   if (!store) orderError(400, 'Estabelecimento indisponível.');
-  const { address, items, paymentAgreement } = body;
-  if (!address || !['street', 'number', 'district', 'city'].every(key => clean(address[key]))) {
-    orderError(400, 'Informe endereço de entrega completo.');
-  }
+  const { items, paymentAgreement } = body;
+  const address = orderAddress(body.address, user.id);
   if (!['at_delivery', 'agree_with_establishment'].includes(paymentAgreement)) {
     orderError(400, 'Selecione uma forma de pagamento acordada diretamente.');
   }
@@ -69,10 +68,13 @@ function createOrder(user, body) {
       orderError(400, 'Confira os itens e quantidades do pedido.');
     }
     const allowed = JSON.parse(product.add_ons_json);
-    const chosen = (Array.isArray(item.addOns) ? item.addOns : [])
-      .map(addOn => allowed.find(option => option.id === addOn?.id)).filter(Boolean);
+    const options = item.addOns === undefined ? [] : item.addOns;
+    if (!Array.isArray(options) || options.length > allowed.length) orderError(400, 'Adicionais inválidos.');
+    const chosen = options.map(addOn => allowed.find(option => option.id === addOn?.id));
+    if (chosen.includes(undefined) || new Set(chosen).size !== chosen.length) orderError(400, 'Adicionais inválidos.');
     const extras = chosen.reduce((sum, option) => sum + option.priceCents, 0);
     subtotal += (product.price_cents + extras) * quantity;
+    if (!Number.isSafeInteger(subtotal + store.delivery_fee_cents)) orderError(400, 'Total inválido.');
     return { product, quantity, chosen, note: clean(item.note, 300) };
   });
   if (subtotal < store.min_order_cents) {

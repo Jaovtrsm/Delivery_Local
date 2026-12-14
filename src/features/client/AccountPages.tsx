@@ -1,6 +1,6 @@
 import logo from '../../assets/brand/logo.svg';
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Container } from '../../components/ui/Container';
@@ -21,6 +21,8 @@ export function AddressBookPage() {
   const [draftAddressId, setDraftAddressId] = useState(state.selectedAddressId);
   const returnToCheckout = params.get('returnTo') === 'checkout';
 
+  const [failure, setFailure] = useState('');
+  if (!state.signedIn) return <Navigate replace to={'/entrar?returnTo=' + encodeURIComponent(location.pathname + location.search)} />;
   function useAddress() {
     if (!draftAddressId) return;
     setSelectedAddress(draftAddressId);
@@ -29,13 +31,20 @@ export function AddressBookPage() {
 
   return (
     <Container className="page-shell">
+      {failure && <p role="alert">{failure}</p>}
       <PageTitle eyebrow="Entrega" title="Onde é a entrega?"><p>Escolha um endereço salvo para sua próxima sacola.</p></PageTitle>
       {state.addresses.length ? <div className="address-list">{state.addresses.map((address) => (
         <Card className={draftAddressId === address.id ? 'address-card address-card--selected' : 'address-card'} key={address.id}>
           <button className="address-card__select" onClick={() => setDraftAddressId(address.id)} aria-pressed={draftAddressId === address.id}>
             <Icon name="pin" /><span><strong>{address.label}</strong><span>{address.street}, {address.number}{address.complement ? ' · ' + address.complement : ''} · {address.district}</span><small>{address.city} · {address.postalCode}</small></span>{draftAddressId === address.id && <Icon name="check" />}
           </button>
-          <div className="address-card__actions"><Link to={'/enderecos/' + address.id + '/editar' + (returnToCheckout ? '?returnTo=checkout' : '')}>Editar</Link><button onClick={() => { removeAddress(address.id); if (draftAddressId === address.id) setDraftAddressId(''); }}>Remover</button></div>
+          <div className="address-card__actions"><Link to={'/enderecos/' + address.id + '/editar' + (returnToCheckout ? '?returnTo=checkout' : '')}>Editar</Link><button onClick={async () => {
+            try {
+              await removeAddress(address.id);
+              if (draftAddressId === address.id) setDraftAddressId('');
+              setFailure('');
+            } catch { setFailure('Não foi possível remover o endereço.'); }
+          }}>Remover</button></div>
         </Card>
       ))}</div> : <EmptyState title="Nenhum endereço salvo" description="Cadastre um endereço para usar na entrega." />}
       <Link className="button button--secondary address-add" to={'/enderecos/novo' + (returnToCheckout ? '?returnTo=checkout' : '')}>+ Cadastrar novo endereço</Link>
@@ -54,18 +63,31 @@ export function AddressFormPage() {
   const [error, setError] = useState('');
   const returnToCheckout = params.get('returnTo') === 'checkout';
   const set = (key: keyof typeof form, value: string) => setForm((current) => ({ ...current, [key]: value }));
-  function submit(event: FormEvent) {
+  const [busy, setBusy] = useState(false);
+  if (!state.signedIn) return <Navigate replace to={'/entrar?returnTo=' + encodeURIComponent(location.pathname + location.search)} />;
+  if (addressId && !initial) return <p role="alert">Endereço não encontrado.</p>;
+  async function submit(event: FormEvent) {
     event.preventDefault();
     const required = [form.label, form.postalCode, form.street, form.number, form.district, form.city];
     if (required.some((value) => !value.trim())) { setError('Preencha os campos obrigatórios.'); return; }
-    if (addressId) updateAddress(addressId, form); else addAddress(form);
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (addressId) await updateAddress(addressId, form);
+      else await addAddress(form);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : 'Não foi possível salvar o endereço.');
+      return;
+    } finally {
+      setBusy(false);
+    }
     navigate(returnToCheckout ? '/checkout' : '/enderecos');
   }
 
   return (
     <Container className="page-shell address-form-page">
       <Link className="back-link" to={returnToCheckout ? '/enderecos?returnTo=checkout' : '/enderecos'}><Icon name="back" size={18} /> Voltar aos endereços</Link>
-      <PageTitle eyebrow="Entrega" title={addressId ? 'Editar endereço' : 'Novo endereço'}><p>Os dados são salvos somente neste navegador.</p></PageTitle>
+      <PageTitle eyebrow="Entrega" title={addressId ? 'Editar endereço' : 'Novo endereço'}><p>O endereço será salvo na sua conta.</p></PageTitle>
       <div className="address-form-layout">
         <form className="form-stack" onSubmit={submit}>
           <Input label="CEP" value={form.postalCode} onChange={(event) => set('postalCode', event.target.value)} placeholder="00000-000" required autoComplete="postal-code" />
@@ -85,20 +107,21 @@ export function AddressFormPage() {
 
 export function ProfilePage() {
   const { state, signOutDemo } = useClient();
-  const navigate = useNavigate();
+  const [error, setError] = useState('');
   return (
     <Container className="page-shell">
-      <PageTitle eyebrow="Sua conta" title="Sua conta, do seu jeito"><p>Preferências e dados demonstrativos para sua experiência local.</p></PageTitle>
+      <PageTitle eyebrow="Sua conta" title="Sua conta, do seu jeito"><p>Preferências e dados da sessão.</p></PageTitle>
       <div className="profile-layout">
-        <Card className="profile-welcome"><div className="profile-avatar">{state.profile.name.slice(0, 1) || 'P'}</div><span className="eyebrow">Bem-vinda ao Pertô</span><h2>Olá, {state.profile.name.split(' ')[0]}</h2><p>{state.profile.email}</p><p>Seus dados ficam neste navegador nesta demonstração.</p></Card>
+        <Card className="profile-welcome"><div className="profile-avatar">{state.profile.name.slice(0, 1) || 'P'}</div><span className="eyebrow">Bem-vinda ao Pertô</span><h2>Olá, {state.profile.name.split(' ')[0]}</h2><p>{state.profile.email}</p><p>Endereços salvos ficam vinculados à sua conta.</p></Card>
         <div className="profile-menu">
           <Link to="/perfil/dados" className="profile-menu-card"><span><strong>Meus dados</strong><small>Nome, telefone e e-mail</small></span><Icon name="arrow" /></Link>
           <Link to="/enderecos" className="profile-menu-card"><span><strong>Endereços</strong><small>Gerencie locais de entrega</small></span><Icon name="arrow" /></Link>
           <Link to="/pedidos" className="profile-menu-card"><span><strong>Meus pedidos</strong><small>Acompanhe e reencontre pedidos</small></span><Icon name="arrow" /></Link>
           <Link to="/favoritos" className="profile-menu-card"><span><strong>Favoritos</strong><small>Estabelecimentos salvos</small></span><Icon name="arrow" /></Link>
-          <Link to="/notificacoes" className="profile-menu-card"><span><strong>Notificações</strong><small>Atualizações demonstrativas</small></span><Icon name="arrow" /></Link>
-          <Link to="/entrar" className="profile-menu-card"><span><strong>Entrada demonstrativa</strong><small>Sem autenticação real</small></span><Icon name="arrow" /></Link>
-          <Button variant="quiet" onClick={() => { signOutDemo(); navigate('/'); }}>Sair da sessão demonstrativa</Button>
+          <Link to="/notificacoes" className="profile-menu-card"><span><strong>Notificações</strong><small>Atualizações dos pedidos</small></span><Icon name="arrow" /></Link>
+          <Link to="/entrar" className="profile-menu-card"><span><strong>Entrar</strong><small>Acessar ou trocar de conta</small></span><Icon name="arrow" /></Link>
+          {error && <p role="alert">{error}</p>}
+          {state.signedIn && <Button variant="quiet" onClick={() => void signOutDemo().catch(() => setError('Não foi possível encerrar a sessão. Tente novamente.'))}>Sair da sessão</Button>}
         </div>
       </div>
     </Container>
@@ -115,7 +138,7 @@ export function PersonalDataPage() {
     updateProfile(form);
     setSaved(true);
   }
-  return <Container className="page-shell narrow-page"><Link className="back-link" to="/perfil"><Icon name="back" /> Voltar ao perfil</Link><PageTitle eyebrow="Sua conta" title="Seus dados"><p>Informações usadas nos pedidos demonstrativos.</p></PageTitle><form className="form-stack personal-data-form" onSubmit={submit}><Input label="Nome completo" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required autoComplete="name" /><Input label="E-mail" type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required autoComplete="email" /><Input label="Celular" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} autoComplete="tel" /><Card className="privacy-notice"><h2>Sua privacidade importa.</h2><p>Dados fictícios da demonstração permanecem no armazenamento local deste navegador. Nenhuma informação é enviada.</p></Card>{saved && <p className="inline-success" role="status">Dados salvos neste navegador.</p>}<Button type="submit">Salvar dados</Button></form><p className="demo-disclaimer">Não inclua informações sensíveis em dados de demonstração.</p></Container>;
+  return <Container className="page-shell narrow-page"><Link className="back-link" to="/perfil"><Icon name="back" /> Voltar ao perfil</Link><PageTitle eyebrow="Sua conta" title="Seus dados"><p>Informações usadas nos pedidos demonstrativos.</p></PageTitle><form className="form-stack personal-data-form" onSubmit={submit}><Input label="Nome completo" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} required autoComplete="name" /><Input label="E-mail" type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required autoComplete="email" /><Input label="Celular" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} autoComplete="tel" /><Card className="privacy-notice"><h2>Sua privacidade importa.</h2><p>Este formulário só altera a visualização temporária do perfil. O cadastro e o login não serão modificados.</p></Card>{saved && <p className="inline-success" role="status">Alterações aplicadas nesta tela até recarregar.</p>}<Button type="submit">Aplicar nesta sessão</Button></form><p className="demo-disclaimer">Não inclua informações sensíveis em dados de demonstração.</p></Container>;
 }
 
 export function FavoritesPage() {
@@ -128,7 +151,7 @@ export function NotificationsPage() {
   const { state, markNotificationRead } = useClient();
   const notices = state.orders.map((order) => ({ id: order.id + '-' + order.statusUpdatedAt, orderId: order.id, title: 'Atualização do pedido ' + order.displayId, text: order.establishmentName + ': ' + orderStatus(order.status) + '.', date: order.statusUpdatedAt }));
   function openNotice(id: string) { markNotificationRead(id); }
-  return <Container className="page-shell"><PageTitle eyebrow="Acompanhe novidades" title="Fique por dentro"><p>Atualizações locais sobre os pedidos desta demonstração.</p></PageTitle><div className="notice-list">{notices.length ? notices.map((notice) => <Card className={state.readNotificationIds.includes(notice.id) ? 'notice-card is-read' : 'notice-card'} key={notice.id}><span className="eyebrow">{formatDate(notice.date)}</span><h2>{notice.title}</h2><p>{notice.text}</p><Link to={'/pedidos/' + notice.orderId} onClick={() => openNotice(notice.id)}>Ver pedido <Icon name="arrow" size={16} /></Link></Card>) : <EmptyState title="Sem notificações por enquanto" description="As atualizações dos seus pedidos aparecerão aqui. O Pertô não envia notificações externas." />}</div></Container>;
+  return <Container className="page-shell"><PageTitle eyebrow="Acompanhe novidades" title="Fique por dentro"><p>Atualizações recentes dos seus pedidos.</p></PageTitle><div className="notice-list">{notices.length ? notices.map((notice) => <Card className={state.readNotificationIds.includes(notice.id) ? 'notice-card is-read' : 'notice-card'} key={notice.id}><span className="eyebrow">{formatDate(notice.date)}</span><h2>{notice.title}</h2><p>{notice.text}</p><Link to={'/pedidos/' + notice.orderId} onClick={() => openNotice(notice.id)}>Ver pedido <Icon name="arrow" size={16} /></Link></Card>) : <EmptyState title="Sem notificações por enquanto" description="As atualizações dos seus pedidos aparecerão aqui. O Pertô não envia notificações externas." />}</div></Container>;
 }
 
 function orderStatus(status: string) {
@@ -139,6 +162,11 @@ function AuthShell({ title, subtitle, children }: { title: string; subtitle: str
   return <Container className="page-shell auth-layout"><Card className="auth-card"><Link to="/" className="auth-brand"><img src={logo} alt="Pertô" /></Link><PageTitle title={title}><p>{subtitle}</p></PageTitle>{children}</Card></Container>;
 }
 
+function returnPath() {
+  const target = new URLSearchParams(location.search).get('returnTo');
+  return target && /^\/(checkout|enderecos|pedidos|perfil)([/?]|$)/.test(target) ? target : '/perfil';
+}
+
 export function LoginPage() {
   const { signInDemo } = useClient();
   const navigate = useNavigate();
@@ -146,7 +174,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  async function submit(event: FormEvent) { event.preventDefault(); setBusy(true); setError(''); try { await signInDemo(email, password); navigate(new URLSearchParams(window.location.search).get('returnTo') || '/perfil'); } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível entrar.'); } finally { setBusy(false); } }
+  async function submit(event: FormEvent) { event.preventDefault(); setBusy(true); setError(''); try { await signInDemo(email, password); navigate(returnPath()); } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível entrar.'); } finally { setBusy(false); } }
   return <AuthShell title="Que bom te ver de novo." subtitle="Entre para salvar seus lugares e pedir com facilidade."><form className="form-stack" onSubmit={submit}><Input label="E-mail" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="email" /><Input label="Senha" type="password" value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" />{error && <p className="inline-alert" role="alert">{error}</p>}<Button type="submit" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</Button></form><div className="auth-links"><Link to="/recuperar-senha">Esqueci minha senha</Link><Link className="button button--secondary" to="/criar-conta">Criar minha conta</Link><Link className="button button--quiet" to="/">Explorar sem entrar</Link><Link to="/lojista/entrar">Acesso do estabelecimento</Link></div></AuthShell>;
 }
 
@@ -157,7 +185,7 @@ export function CreateAccountPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  async function submit(event: FormEvent) { event.preventDefault(); setBusy(true); setError(''); try { await createDemoAccount(profile, password); navigate(new URLSearchParams(window.location.search).get('returnTo') || '/perfil'); } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível criar a conta.'); } finally { setBusy(false); } }
+  async function submit(event: FormEvent) { event.preventDefault(); setBusy(true); setError(''); try { await createDemoAccount(profile, password); navigate(returnPath()); } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível criar a conta.'); } finally { setBusy(false); } }
   return <AuthShell title="Chega mais!" subtitle="Seu próximo pedido começa aqui."><form className="form-stack" onSubmit={submit}><Input label="Nome completo" value={profile.name} onChange={(event) => setProfile({ ...profile, name: event.target.value })} required autoComplete="name" /><Input label="E-mail" type="email" value={profile.email} onChange={(event) => setProfile({ ...profile, email: event.target.value })} required autoComplete="email" /><Input label="Celular" value={profile.phone} onChange={(event) => setProfile({ ...profile, phone: event.target.value })} autoComplete="tel" /><Input label="Senha (mínimo 8 caracteres)" type="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={8} required autoComplete="new-password" />{error && <p className="inline-alert" role="alert">{error}</p>}<p className="demo-disclaimer">Os dados são usados para sua conta e seus pedidos. A recuperação por e-mail ainda não está disponível.</p><Button type="submit" disabled={busy}>{busy ? 'Criando conta…' : 'Criar conta'}</Button></form><div className="auth-links"><Link to="/entrar">Já tenho uma conta</Link><Link className="button button--quiet" to="/">Explorar sem entrar</Link></div></AuthShell>;
 }
 
@@ -168,9 +196,12 @@ export function PasswordRecoveryPage() {
 }
 
 export function ConnectionErrorPage() {
-  const navigate = useNavigate();
-  const [message, setMessage] = useState('');
-  function retry() { setMessage('Os dados demonstrativos estão disponíveis localmente. Nenhuma conexão remota foi iniciada.'); }
-  return <Container className="page-shell connection-page"><Card className="connection-error"><span className="connection-error__icon"><Icon name="refresh" size={26} /></span><span className="eyebrow">Estado demonstrativo</span><h1>Ops, a conexão deu uma pausa.</h1><p>Esta aplicação usa dados locais e não depende de um servidor nesta demonstração.</p><p>Sua sacola e seus dados permanecem salvos neste navegador.</p>{message && <p className="inline-success" role="status">{message}</p>}<Button onClick={retry}>Verificar dados locais</Button><Button variant="quiet" onClick={() => navigate('/')}>Voltar ao início</Button></Card></Container>;
+  return <Container className="page-shell connection-page">
+    <Card className="connection-error">
+      <h1>Não foi possível acessar o serviço.</h1>
+      <p>Verifique a conexão e tente novamente.</p>
+      <Link to="/">Voltar ao início</Link>
+    </Card>
+  </Container>;
 }
 

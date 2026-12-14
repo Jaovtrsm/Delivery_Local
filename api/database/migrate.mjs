@@ -3,9 +3,9 @@ import { randomUUID } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { initialize } from './schema.mjs';
-import { auditOrders, sessions } from './versions.mjs';
+import { auditOrders, sessions, addressBook } from './versions.mjs';
 
-const migrations = [initialize, auditOrders, sessions];
+const migrations = [initialize, auditOrders, sessions, addressBook];
 
 export function verify(db) {
   if (db.prepare('PRAGMA integrity_check').get().integrity_check !== 'ok' ||

@@ -5,6 +5,9 @@ export default defineConfig({
   plugins: [react()],
   server: {
     host: '127.0.0.1',
+    fs: {
+      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/*.sqlite*', '**/*.db', '**/*.db-*', '**/backups/**'],
+    },
     proxy: { '/api': 'http://127.0.0.1:3001' },
   },
 });

@@ -17,8 +17,10 @@ function useMerchant() { const c=useContext(SessionContext); if(!c)throw new Err
 
 function SessionProvider({children}:{children:ReactNode}) {
   const [user,setUser]=useState<ApiUser|null>(null),[loading,setLoading]=useState(true);
-  async function refresh(){try{const r=await apiRequest<{user:ApiUser|null}>('/auth/me');setUser(r.user);return r.user;}catch{setUser(null);return null;}finally{setLoading(false);}}
+  const [failed,setFailed]=useState(false);
+  async function refresh(){setFailed(false);try{const r=await apiRequest<{user:ApiUser|null}>('/auth/me');setUser(r.user);return r.user;}catch{setFailed(true);setUser(null);return null;}finally{setLoading(false);}}
   useEffect(()=>{void refresh();},[]);
+  if(failed) return <p role="alert">Falha ao consultar a sessão. <button onClick={()=>void refresh()}>Tentar novamente</button></p>;
   return <SessionContext.Provider value={{user,loading,refresh}}>{children}</SessionContext.Provider>;
 }
 
@@ -26,12 +28,12 @@ export function MerchantEntry(){return <SessionProvider><Routes><Route path="ent
 function MerchantLoginRoute(){const{user,loading}=useMerchant();if(loading)return <Container className="merchant-shell"><p>Carregando acesso…</p></Container>;return user?.role==='merchant'?<Navigate to="/lojista" replace/>:<MerchantLogin/>;}
 function RequireMerchant(){const{user,loading}=useMerchant();if(loading)return <Container className="merchant-shell"><p>Carregando acesso…</p></Container>;return user?.role==='merchant'?<Outlet/>:<Navigate to="/lojista/entrar" replace/>;}
 
-function MerchantLogin(){const {refresh}=useMerchant();const nav=useNavigate();const[email,setEmail]=useState(''),[password,setPassword]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
-  async function submit(e:FormEvent){e.preventDefault();setError('');setBusy(true);try{await apiRequest('/auth/login',{method:'POST',body:JSON.stringify({email,password})});const u=await refresh();if(u?.role!=='merchant')throw Error('Esta conta não tem perfil de estabelecimento.');nav('/lojista');}catch(err){setError(err instanceof Error?err.message:'Não foi possível entrar.');}finally{setBusy(false);}}
+function MerchantLogin(){const[email,setEmail]=useState(''),[password,setPassword]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+  async function submit(e:FormEvent){e.preventDefault();setError('');setBusy(true);try{await apiRequest('/auth/login',{method:'POST',body:JSON.stringify({email,password,access:'merchant'})});window.location.replace('/lojista');}catch(err){setError(err instanceof Error?err.message:'Não foi possível entrar.');}finally{setBusy(false);}}
   return <Container className="merchant-shell merchant-login"><Card className="merchant-login-card"><Link className="merchant-wordmark" to="/">Pertô <span>· área do estabelecimento</span></Link><span className="eyebrow">ACESSO RESTRITO</span><h1>Entre no painel da sua loja.</h1><p>Pedidos e produtos ficam disponíveis somente para o estabelecimento vinculado à conta.</p><form onSubmit={submit} className="merchant-form"><Input label="E-mail" type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="username"/><Input label="Senha" type="password" value={password} onChange={e=>setPassword(e.target.value)} required autoComplete="current-password"/>{error&&<p className="inline-alert" role="alert">{error}</p>}<Button type="submit" disabled={busy}>{busy?'Entrando…':'Entrar'}</Button></form><Link to="/">Voltar para a loja</Link></Card></Container>
 }
 
-function MerchantLayout(){const {user}=useMerchant();const nav=useNavigate();async function signOut(){await apiRequest('/auth/logout',{method:'POST'}).catch(()=>undefined);nav('/lojista/entrar');window.location.reload();}
+function MerchantLayout(){const {user}=useMerchant();const nav=useNavigate();async function signOut(){try {await apiRequest('/auth/logout',{method:'POST'});nav('/lojista/entrar');window.location.reload();} catch {window.alert('Não foi possível encerrar a sessão. Tente novamente.');}}
   return <div className="merchant-app"><header className="merchant-header"><Container className="merchant-header__inner"><Link className="merchant-wordmark" to="/lojista">Pertô <small>PAINEL DO ESTABELECIMENTO</small></Link><div className="merchant-account"><span>{user?.name}</span><button onClick={signOut}>Sair</button></div></Container></header><Container className="merchant-shell"><div className="merchant-layout"><nav className="merchant-nav"><NavLink to="/lojista" end>Visão geral</NavLink><NavLink to="/lojista/pedidos">Pedidos</NavLink><NavLink to="/lojista/produtos">Produtos</NavLink><NavLink to="/lojista/configuracoes">Configurações</NavLink></nav><main className="merchant-main"><Outlet/></main></div></Container></div>
 }
 

@@ -1,33 +1,17 @@
-import { clientDefaults } from '../data/mock/clientDefaults';
-import type { ClientState } from '../features/client/types';
+import type { ClientState, ClientProfile } from '../features/client/types.ts';
 
-const STORAGE_KEY = 'perto.client.demo.v1';
-
-export function loadClientState(): ClientState {
-  try {
-    const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (!stored) return clientDefaults;
-    const parsed = JSON.parse(stored) as Partial<ClientState>;
-    return {
-      ...clientDefaults,
-      ...parsed,
-      addresses: parsed.addresses ?? clientDefaults.addresses,
-      cartItems: parsed.cartItems ?? [],
-      orders: parsed.orders ?? [],
-      favorites: parsed.favorites ?? [],
-      reviews: parsed.reviews ?? [],
-      readNotificationIds: parsed.readNotificationIds ?? [],
-      profile: { ...clientDefaults.profile, ...parsed.profile },
-    };
-  } catch {
-    return clientDefaults;
-  }
+export function purgeLegacyState() {
+  // O registro antigo não tem titular verificável. Não importar nem copiar para outra conta.
+  try { window.localStorage.removeItem('perto.client.demo.v1'); } catch { /* armazenamento bloqueado */ }
 }
 
-export function saveClientState(state: ClientState) {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    // A sessão continua utilizável quando o navegador bloqueia armazenamento local.
-  }
+export function freshState(profile?: ClientProfile, guest?: ClientState): ClientState {
+  const retainCart = guest && !guest.signedIn && profile;
+  return {
+    addresses: [], selectedAddressId: '', orders: [], reviews: [], readNotificationIds: [], favorites: [],
+    cartItems: retainCart ? guest.cartItems : [],
+    cartEstablishmentId: retainCart ? guest.cartEstablishmentId : null,
+    profile: profile ? { name: profile.name, email: profile.email, phone: profile.phone } : { name: '', email: '', phone: '' },
+    signedIn: !!profile,
+  };
 }

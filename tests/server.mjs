@@ -20,7 +20,7 @@ export async function launch(mode = 'test', existing, options = {}) {
   const args = mode === 'test' ? ['--import', 'data:text/javascript,Date.now%3D()%3D%3E1800000000000'] : [];
   const child = spawn(process.execPath, [...args, 'api/server.mjs'], {
     cwd: root, windowsHide: true,
-    env: { SystemRoot: process.env.SystemRoot, API_PORT: '0', NODE_ENV: mode, DEMO_PASSWORD: password, ...options },
+    env: { SystemRoot: process.env.SystemRoot, API_PORT: '0', NODE_ENV: mode, APP_ORIGIN: 'https://app.example.invalid', DEMO_PASSWORD: password, ...options },
   });
   const closed = once(child, 'close');
   let db;
@@ -45,7 +45,7 @@ export async function launch(mode = 'test', existing, options = {}) {
     db = new DatabaseSync(join(root, 'data/delivery-local.sqlite'));
     async function request(method, path, expected, cookie = '', body, headers = {}) {
       const response = await fetch(url + '/api/' + path, {
-        method, headers: { cookie, 'Content-Type': 'application/json', ...headers },
+        method, headers: { cookie, Origin: 'https://app.example.invalid', 'Content-Type': 'application/json', ...headers },
         body: JSON.stringify(body), signal: AbortSignal.timeout(5000),
       });
       const data = await response.json();

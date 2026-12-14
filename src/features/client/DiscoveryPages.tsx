@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -119,7 +119,7 @@ export function SearchPage() {
     setParams(next, { replace: true });
   };
   useEffect(() => setQuery(filters.query), [filters.query]);
-  const filtered = useMemo(() => filterStores(filters.query, filters.category, filters.minRating, filters.maxDelivery), [filters]);
+  const filtered = filterStores(filters.query, filters.category, filters.minRating, filters.maxDelivery);
 
   function submit(event: FormEvent) {
     event.preventDefault();

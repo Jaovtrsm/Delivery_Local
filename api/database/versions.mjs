@@ -80,3 +80,11 @@ export function sessions(db) {
     END;
   `);
 }
+
+export function addressBook(db) {
+  db.exec(`CREATE TABLE customer_addresses(
+    id TEXT PRIMARY KEY NOT NULL, customer_id TEXT NOT NULL REFERENCES users(id),
+    details TEXT NOT NULL CHECK(json_valid(details))
+  );
+  CREATE INDEX idx_addresses_customer ON customer_addresses(customer_id);`);
+}
