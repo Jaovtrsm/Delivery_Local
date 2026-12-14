@@ -9,18 +9,11 @@ async function transport(message) {
   const env = process.env;
   if (environment === 'test') {
     if (!process.send || env.MAIL_MODE === 'fail') throw Error();
-    let captured = message;
-    try {
-      const { default: nodemailer } = await import('nodemailer');
-      const local = nodemailer.createTransport({ jsonTransport: true });
-      const { message: serialized } = await local.sendMail(message);
-      const parsed = JSON.parse(serialized);
-      captured = { to: parsed.to[0].address, text: parsed.text, subject: parsed.subject };
-    } catch (error) {
-      // Sem pacote no ambiente offline, o teste ainda captura o envelope via IPC.
-      if (error.code !== 'ERR_MODULE_NOT_FOUND') throw error;
-    }
-    process.send(captured);
+    const { default: nodemailer } = await import('nodemailer');
+    const local = nodemailer.createTransport({ jsonTransport: true });
+    const { message: serialized } = await local.sendMail(message);
+    const parsed = JSON.parse(serialized);
+    process.send({ to: parsed.to[0].address, text: parsed.text, subject: parsed.subject });
     return 'captured';
   }
   if (env.MAIL_MODE !== 'smtp') return 'disabled';
