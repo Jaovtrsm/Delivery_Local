@@ -1,4 +1,4 @@
-# Pertô — delivery local
+# Pertô — entregas locais
 
 Plataforma web responsiva para clientes e pequenos estabelecimentos. A interface mantém a identidade, componentes, telas e dados de demonstração existentes na base do projeto; os fluxos de conta, catálogo, pedidos e gestão do estabelecimento usam uma API REST local.
 
@@ -6,8 +6,47 @@ Projeto original de João Victor da Silva Mineiro. Bruno Jeronimo do Nascimento 
 
 ## Requisitos
 
-- Node.js 24 é o alvo com node:sqlite. Fase 2 executada provisoriamente no 26.13.1, ainda sem validação no 24.
+- Node.js 24 é o alvo com node:sqlite. Validação executada provisoriamente no 26.13.1, ainda sem validação no 24.
 - npm com package-lock.json.
+
+## Instalação e consulta da entrega
+
+O código consolidado está em `integration/perto-mvp`. Use o diretório já integrado ou um clone da branch quando disponível no remoto. O comando abaixo permite conferir a entrega em outra pasta local vazia, sem transportar a base.
+
+```powershell
+git clone --no-local --branch integration/perto-mvp . ../perto-verificacao
+Set-Location ../perto-verificacao
+npm.cmd ci
+npm.cmd test
+npm.cmd run typecheck
+npm.cmd run build
+npm.cmd run dev:full
+```
+
+Acesse [início](http://127.0.0.1:5173/), [saúde](http://127.0.0.1:3001/api/health), [loja](http://127.0.0.1:5173/lojista/entrar), [solicitação](http://127.0.0.1:5173/estabelecimento), [administração](http://127.0.0.1:5173/admin) e [recuperação](http://127.0.0.1:5173/recuperar-senha). Use contextos de navegador separados para perfis simultâneos. Encerre com Ctrl+C.
+
+### Documentação da API
+
+Execute `npm.cmd run docs` em terminal separado e abra [consulta local](http://127.0.0.1:8081/). A página funciona offline em modo de leitura e não integra o servidor de produção. Para usar a interface oficial Swagger UI em vez do leitor básico, instale os arquivos opcionais em diretório isolado com rede disponível e reabra a página. A opção não altera o lock da aplicação.
+
+```powershell
+npm.cmd install --prefix ./.swagger --ignore-scripts --no-audit --no-fund --no-save --package-lock=false swagger-ui-dist@5.31.0
+npm.cmd run docs
+```
+
+[Contrato OpenAPI](docs/openapi.json) · [35 operações](docs/evidencias/ROTAS.md) · [Postman v2.1](docs/Perto.postman_collection.json). Importe a coleção em espaço privado. Use baseUrl com /api e o mesmo host para todas as chamadas. Defina variáveis locais com contas fictícias, sem sincronizar segredos. Faça login no perfil necessário, mantenha o cookie, preencha os IDs pelas respostas e atualize revision a cada alteração. Para RF16, copie cancellationRequestId para solicitacao. Para RF20 use apenas um link de teste privado. O teste IPC nunca imprime o link.
+
+### Pedidos e migração V9
+
+O cliente cancela enquanto recebido. A loja também pode recusar o recebimento. Em preparação, o cliente solicita análise. Na lista do lojista, atualizar a lista e aceitar ou recusar o cancelamento. PATCH /api/orders/{id}/cancellation-decision exige requestId e decision igual a accept ou reject. A negativa mantém o preparo e permite nova solicitação. A saída encerra uma análise aberta sem registrar negativa. Em trânsito, trate diretamente com a loja. Após entrega, não há cancelamento comum.
+
+A V9 amplia tipos de evento e preserva os registros anteriores. Para uma base existente, siga o procedimento de backup antes do primeiro início. O código foi testado com bancos descartáveis. Nunca aponte produção para uma base de demonstração.
+
+### Materiais
+
+- [Especificação acadêmica](docs/ESPECIFICACAO_TECNICA_FINAL.md), [diagramas](docs/diagramas/) e [relatório](docs/RELATORIO_FINAL_MVP.md).
+- [Matriz de requisitos](docs/evidencias/MATRIZ_RF.md), [testes e aceite](docs/evidencias/README.md) e [implantação](docs/IMPLANTACAO.md).
+- Relatórios anteriores registram etapas históricas. Prevalecem os contratos e a configuração atuais.
 
 ## Executar no IntelliJ ou VS Code
 
@@ -42,7 +81,7 @@ As contas acima são exclusivas da demonstração. Em uma base nova, forneça DE
 
 ## Configuração e segurança
 
-- A API lê process.env, sem carga automática de .env. NODE_ENV ausente equivale a development. Use test apenas nos testes. Em production use HTTPS, APP_ORIGIN com origem HTTPS exata sem barra final e uma base própria. Não há mais JWT_SECRET.
+- A API lê process.env, sem carga automática de .env. NODE_ENV ausente equivale a development. Use test apenas nos testes. Em production use HTTPS, APP_ORIGIN com origem HTTPS exata sem barra final e uma base própria. APP_URL assume APP_ORIGIN em produção. Se definida, deve ser idêntica. Não há mais JWT_SECRET.
 - API_PORT padrão 3001 em loopback. Se mudar, alinhe o proxy de vite.config.ts. Origens locais permitidas fora de produção — localhost e 127.0.0.1 por HTTP nas portas 5173 e 3001. APP_ORIGIN permite a origem adicional explícita. Não há CORS permissivo. Para clientes sem Origin e Referer, enviar X-Perto-Request com valor 1. Requisições de escrita com conteúdo precisam de application/json e até 100000 bytes.
 - LOGIN_LIMIT padrão 8 por conta, LOGIN_WINDOW_MS padrão 300000. O limite por origem TCP é dez vezes o de conta e inclui sucessos. O proxy pode concentrar usuários. Ajustar após medir o uso local. Janela fixa por processo, sem confiar em cabeçalhos de proxy.
 - Novo login obrigatório para cookies antigos. Sessões SQLite por 12 horas, cookie HttpOnly, SameSite=Lax, Secure em produção. Logout revoga a sessão atual. Dados privados do navegador ficam em memória. Endereços pertencem à conta, sem importação do armazenamento antigo. Mudança de conta descarta estado e a sacola anônima é mantida somente na passagem para o primeiro login de cliente.
@@ -67,7 +106,7 @@ Os testes com node:test criam cópias da API em diretórios temporários própri
 - API: catálogo público, sessão de usuário, registro e login, pedidos por perfil, status e operações de produtos vinculadas ao lojista.
 - Dados: SQLite relacional local; senha protegida com scrypt, cookie de sessão HttpOnly e SameSite, acesso de pedidos limitado por perfil e estabelecimento.
 
-## Rotas da API
+## Rotas comerciais da API
 
 - `GET /api/health`
 - `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
@@ -80,7 +119,7 @@ Os testes com node:test criam cópias da API em diretórios temporários própri
 
 O pedido é verificado e calculado no servidor. A exclusão de produto o retira do catálogo sem apagar itens históricos de pedidos. O status guarda data, hora e responsável.
 
-O lojista pode recusar pedidos recebidos da própria loja sem justificar. O banco e a API usam refused. Cada novo evento guarda tipo, estado anterior quando aplicável, estado resultante, data, autor estável e nome para exibição. Uma solicitação em preparo mantém o status. Veja [OpenAPI](docs/openapi.json) para os contratos.
+O lojista pode recusar pedidos recebidos da própria loja sem justificar. O banco e a API usam refused para a recusa inicial. Cada novo evento guarda tipo, estado anterior quando aplicável, estado resultante, data, autor estável e nome para exibição. Uma solicitação em preparo mantém o status. Veja [OpenAPI](docs/openapi.json) para os contratos.
 
 ## Estrutura
 
@@ -93,11 +132,11 @@ O lojista pode recusar pedidos recebidos da própria loja sem justificar. O banc
 
 ## Limitações desta versão
 
-- Banco em arquivo local, pensado para execução e apresentação do MVP; publicação multiusuário precisa de banco e infraestrutura gerenciada.
+- SQLite em uma instância, com armazenamento persistente e backup externo em eventual implantação.
 - Os quatro estabelecimentos demonstrativos permanecem sem histórico administrativo retroativo.
 - E-mail externo depende da instalação e configuração autorizada. Pagamentos online, chat e rastreamento GPS seguem fora do escopo.
 - Sacola, favoritos, avaliações e edições locais de perfil são temporários. Os dados originais do perfil vêm da API. Não há sincronização das preferências entre dispositivos.
-- Análise de cancelamento em preparo e homologação final permanecem pendentes.
+- Homologação final, SMTP externo, execução com Node 24 e hospedagem pública permanecem pendentes.
 
 ## Administração
 
