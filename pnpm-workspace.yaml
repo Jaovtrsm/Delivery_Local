@@ -1,2 +1,3 @@
+# npm e package-lock.json são a referência do projeto.
 allowBuilds:
-  esbuild: set this to true or false
+  esbuild: true

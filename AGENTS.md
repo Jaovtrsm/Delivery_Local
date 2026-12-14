@@ -1,31 +1,10 @@
-# Repository Guidelines
+# Pertô | Engenharia
 
-## Project Structure & Module Organization
+Trabalhar somente no escopo autorizado. Conferir branch e git status antes de começar. A integração em integration/perto-mvp preserva os históricos de João Victor e de Bruno Jeronimo. Não editar o repositório de referência nem master, reescrever histórico ou publicar sem autorização. Conferir o AGENTS.md do workspace quando presente.
 
-The application uses React, TypeScript, and Vite. Keep application code in `src/`: `app/` for routing and shell, `components/ui/` for shared presentation components, and `features/` grouped by user area (`client/`, `merchant/`, and `platform-admin/`). Keep local demonstration data in `data/mock/`, future API adapters in `services/`, design tokens and CSS in `styles/`, and local brand assets in `assets/`. Keep project documents in `docs/`; do not replace or duplicate them.
-
-## Build, Test, and Development Commands
-
-Run commands from the repository root and use the npm scripts defined in `package.json`:
-
-- `npm.cmd install` — install dependencies in PowerShell on this Windows setup.
-- `npm.cmd run dev` — start the local Vite development server.
-- `npm.cmd run typecheck` — check TypeScript project references.
-- `npm.cmd run build` — type-check and create the production build in `dist/`.
-- `npm.cmd run preview` — serve the production build locally.
-
-## Coding Style & Naming Conventions
-
-Use strict TypeScript, React function components, and named exports for shared UI components. Keep component styles in the organized CSS files under `src/styles/` and reuse CSS custom properties from `tokens.css`. Use descriptive PascalCase component filenames and avoid introducing a second styling system without a project decision. No formatter or linter is configured yet.
-
-## Testing Guidelines
-
-No automated test framework is configured yet. When a test framework is approved and added, cover focused behavior with its conventional test naming pattern and document targeted and full-suite commands. Do not assume a coverage threshold. For the foundation, validate TypeScript/build output and manually check the initial route and responsive CSS breakpoints.
-
-## Commit & Pull Request Guidelines
-
-No Git history is available in this directory, so no existing commit convention can be inferred. Use concise, imperative commit subjects that describe one change. Pull requests should summarize the change and its rationale, link related issues when relevant, list validation performed, and include screenshots for visual changes.
-
-## Security & Configuration
-
-Keep credentials and local-only configuration out of version control. If the application needs environment variables, document their names and safe setup in an example file without real secrets.
+- Cliente React com TypeScript estrito em src/features e src/components/ui. Preservar exports nomeados, CSS compartilhado, tokens e navegação. Usar src/services/api.ts e tratar falhas explicitamente.
+- API HTTP nativa e modular em api/. Ver app.mjs para rotas e perfis. Validar titularidade e entradas no servidor. Atualizar docs/openapi.json quando o contrato mudar.
+- SQLite em data/ com WAL. Aplicar mudanças por versões ordenadas em api/database/. Nunca apagar dados para corrigir migração. Antes de migrar, parar escritores e garantir backup verificado. Ler o procedimento de restauração no README.
+- Não gravar tokens ou dados pessoais em Web Storage, logs ou testes. Sessões opacas por cookie e hash no SQLite. Nunca versionar banco, backup, segredo, dados reais ou arquivo de ambiente.
+- Node 24 como alvo, 26 provisório. npm.cmd ci com lock existente. npm.cmd run dev:full para desenvolvimento. npm.cmd run typecheck, npm.cmd run build e npm.cmd test antes dos commits pertinentes. Testes node:test com cópias e bancos descartáveis, sem abrir a base local. Para alterações visuais, conferir mobile e desktop.
+- Revisar o diff staged e credenciais, registrar evidências, riscos e limitações. Usar mensagens concisas por responsabilidade. Preservar documentos e imagens existentes. Não antecipar fases.

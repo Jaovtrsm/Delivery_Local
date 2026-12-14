@@ -48,7 +48,8 @@ export function auditOrders(db) {
       SELECT id, 'ambiguous_terminal_event' FROM orders WHERE status='cancelled' AND
         (EXISTS (SELECT 1 FROM order_events WHERE order_id=orders.id AND status='refused')
         OR NOT EXISTS (SELECT 1 FROM order_events WHERE order_id=orders.id AND status='cancelled' AND occurred_at=orders.updated_at));
-    UPDATE order_events SET event_type='refused', previous_status='received'
+    UPDATE order_events SET event_type='refused', previous_status=CASE WHEN EXISTS
+      (SELECT 1 FROM order_events initial WHERE initial.order_id=order_events.order_id AND initial.status='received') THEN 'received' END
       WHERE status='refused' AND order_id IN (SELECT id FROM orders WHERE status='refused');
     UPDATE order_events SET event_type='created'
       WHERE status='received' AND EXISTS (SELECT 1 FROM orders WHERE id=order_events.order_id AND created_at=order_events.occurred_at);

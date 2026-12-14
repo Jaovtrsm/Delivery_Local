@@ -1,3 +1,3 @@
 # Área do estabelecimento
 
-Estrutura reservada para telas e componentes do administrador vinculado a uma única loja. Nenhum fluxo funcional é implementado nesta etapa.
+MerchantPages.tsx consome o perfil, os produtos e os pedidos da loja autorizada. A API verifica a associação do usuário com a loja em cada operação. A recusa só se aplica ao recebimento. O administrador da plataforma é um perfil distinto.

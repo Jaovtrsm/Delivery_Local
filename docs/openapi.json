@@ -2,7 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Pertô",
-    "version": "1.0.0"
+    "version": "2.0.0",
+    "description": "Sessão opaca por 12 h. Escritas exigem origem autorizada ou, sem Origin e Referer, X-Perto-Request: 1. Enviar application/json quando houver corpo. Erros JSON em error. Login opcionalmente restringe access a customer ou merchant. No checkout, address.id seleciona um endereço próprio e prevalece sobre os campos informados."
   },
   "servers": [
     {
@@ -142,6 +143,9 @@
                     "type": "string"
                   },
                   "password": {
+                    "type": "string"
+                  },
+                  "access": {
                     "type": "string"
                   }
                 },
@@ -694,15 +698,28 @@
                         "type": "string"
                       }
                     },
-                    "required": [
-                      "street",
-                      "number",
-                      "district",
-                      "city"
+                    "anyOf": [
+                      {
+                        "required": [
+                          "street",
+                          "number",
+                          "district",
+                          "city"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "id"
+                        ]
+                      }
                     ]
                   },
                   "paymentAgreement": {
-                    "type": "string"
+                    "type": "string",
+                    "enum": [
+                      "at_delivery",
+                      "agree_with_establishment"
+                    ]
                   },
                   "items": {
                     "type": "array",
@@ -964,6 +981,237 @@
         "responses": {
           "200": {
             "description": "Pedido com data da solicitação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": { "description": "Entrada ou transição inválida" },
+          "401": { "description": "Sessão inválida" },
+          "403": { "description": "Operação não permitida" },
+          "404": { "description": "Recurso indisponível" },
+          "405": { "description": "Método não permitido" },
+          "409": { "description": "Conflito" },
+          "413": { "description": "Corpo grande" },
+          "415": { "description": "Esperado JSON" },
+          "500": { "description": "Falha interna" }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/addresses": {
+      "get": {
+        "summary": "Listar endereços próprios",
+        "description": "Acesso: cliente",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Lista de endereços",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Entrada ou transição inválida" },
+          "401": { "description": "Sessão inválida" },
+          "403": { "description": "Operação não permitida" },
+          "404": { "description": "Recurso indisponível" },
+          "405": { "description": "Método não permitido" },
+          "409": { "description": "Conflito" },
+          "413": { "description": "Corpo grande" },
+          "415": { "description": "Esperado JSON" },
+          "500": { "description": "Falha interna" }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      },
+      "post": {
+        "summary": "Salvar endereço",
+        "description": "Acesso: cliente",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Endereço criado com id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": { "description": "Entrada ou transição inválida" },
+          "401": { "description": "Sessão inválida" },
+          "403": { "description": "Operação não permitida" },
+          "404": { "description": "Recurso indisponível" },
+          "405": { "description": "Método não permitido" },
+          "409": { "description": "Conflito" },
+          "413": { "description": "Corpo grande" },
+          "415": { "description": "Esperado JSON" },
+          "500": { "description": "Falha interna" }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "postalCode": {
+                    "type": "string"
+                  },
+                  "street": {
+                    "type": "string"
+                  },
+                  "number": {
+                    "type": "string"
+                  },
+                  "district": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "complement": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "postalCode",
+                  "street",
+                  "number",
+                  "district",
+                  "city"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/addresses/{id}": {
+      "patch": {
+        "summary": "Atualizar endereço próprio completo",
+        "description": "Acesso: cliente",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Endereço atualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": { "description": "Entrada ou transição inválida" },
+          "401": { "description": "Sessão inválida" },
+          "403": { "description": "Operação não permitida" },
+          "404": { "description": "Recurso indisponível" },
+          "405": { "description": "Método não permitido" },
+          "409": { "description": "Conflito" },
+          "413": { "description": "Corpo grande" },
+          "415": { "description": "Esperado JSON" },
+          "500": { "description": "Falha interna" }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "postalCode": {
+                    "type": "string"
+                  },
+                  "street": {
+                    "type": "string"
+                  },
+                  "number": {
+                    "type": "string"
+                  },
+                  "district": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "complement": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "label",
+                  "postalCode",
+                  "street",
+                  "number",
+                  "district",
+                  "city"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remover endereço próprio sem alterar pedidos",
+        "description": "Acesso: cliente",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ok",
             "content": {
               "application/json": {
                 "schema": {

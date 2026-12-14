@@ -1,6 +1,6 @@
 import { DatabaseSync, backup } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { initialize } from './schema.mjs';
 import { auditOrders, sessions, addressBook } from './versions.mjs';
@@ -31,7 +31,7 @@ async function snapshot(file) {
   } finally {
     copy.close();
   }
-  console.info('Backup SQLite verificado em', target);
+  console.info('Backup SQLite verificado em data/backups/', basename(target));
   return target;
 }
 

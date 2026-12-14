@@ -6,7 +6,7 @@ Projeto original de João Victor da Silva Mineiro. Bruno Jeronimo do Nascimento 
 
 ## Requisitos
 
-- Node.js 24 é o alvo com node:sqlite. Fase 1 executada provisoriamente no 26.13.1, ainda sem validação no 24.
+- Node.js 24 é o alvo com node:sqlite. Fase 2 executada provisoriamente no 26.13.1, ainda sem validação no 24.
 - npm com package-lock.json.
 
 ## Executar no IntelliJ ou VS Code
@@ -30,7 +30,23 @@ Contas de cliente e loja para demonstração:
 | Sabor da Terra | `loja.sabor-da-terra@perto.local` |
 | Verde & Grão | `loja.verde-grao@perto.local` |
 
-Em produção, forneça NODE_ENV=production e JWT_SECRET aleatório exclusivo por ambiente. O servidor não carrega .env automaticamente. Use armazenamento próprio de produção, separado do desenvolvimento. Inicializar em produção não apaga dados preexistentes, inclusive demonstrações. API_PORT altera a porta da API, mas o proxy de desenvolvimento espera 3001.
+As contas acima são exclusivas da demonstração. Em uma base nova, forneça DEMO_PASSWORD pelo ambiente antes de iniciar. Sem a variável, vale apenas a senha demonstrativa local definida em api/config.mjs. Em uma base existente, mantenha as senhas já usadas. Nunca use dados reais, senhas compartilhadas ou a base de demonstração em produção.
+
+## Persistência, migração e recuperação
+
+1. Antes da primeira execução após atualizar, encerre as instâncias anteriores da API e todos os escritores SQLite. Confira a branch e execute os testes. Não apague data/ nem separe os arquivos -wal e -shm da base original.
+2. Use `npm.cmd run api` isoladamente no primeiro início. O servidor usa data/delivery-local.sqlite. Uma base existente com migrações pendentes exige bloqueio de escrita BEGIN IMMEDIATE e backup nativo do SQLite com o WAL confirmado em data/backups/pre-migration-*.sqlite, antes de alterar o esquema. A API testa integrity_check e foreign_key_check no backup e após cada versão. Banco novo não precisa de backup inicial.
+3. Confira a mensagem de backup, a saúde e os pedidos antigos. A tabela schema_migrations identifica as versões aplicadas. V1 registra a base legada, V2 acrescenta FK do proprietário, índices, refused e eventos auditáveis, V3 cria sessões e revogação por mudança de perfil, V4 vincula endereços ao cliente. Casos ambíguos ficam em migration_warnings. Não ajuste o histórico por suposição.
+4. Se houver bloqueio, integridade inválida ou falha, pare e investigue. Não force o registro de versões. Para restaurar, desligue os processos, preserve a pasta data inteira em separado e valide uma cópia do backup em diretório novo com `node --input-type=module -e "import {DatabaseSync} from 'node:sqlite'; import {verify} from './api/database/migrate.mjs'; const db=new DatabaseSync(process.argv[1],{readOnly:true}); verify(db); db.close()"` seguido do caminho da cópia. Com o ambiente parado, utilize uma pasta data limpa e a cópia verificada como delivery-local.sqlite, sem arquivos auxiliares da outra base. Inicie uma versão compatível e confira contagens e histórico antes de retomar. O backup é anterior à migração e não inclui operações posteriores.
+5. Restrinja o acesso à pasta, mantenha cópias protegidas fora do projeto e defina retenção. O backup de migração não substitui backups periódicos.
+
+## Configuração e segurança
+
+- A API lê process.env, sem carga automática de .env. NODE_ENV ausente equivale a development. Use test apenas nos testes. Em production use HTTPS, APP_ORIGIN com origem HTTPS exata sem barra final e uma base própria. Não há mais JWT_SECRET.
+- API_PORT padrão 3001 em loopback. Se mudar, alinhe o proxy de vite.config.ts. Origens locais permitidas fora de produção — localhost e 127.0.0.1 por HTTP nas portas 5173 e 3001. APP_ORIGIN permite a origem adicional explícita. Não há CORS permissivo. Para clientes sem Origin e Referer, enviar X-Perto-Request com valor 1. Requisições de escrita com conteúdo precisam de application/json e até 100000 bytes.
+- LOGIN_LIMIT padrão 8 por conta, LOGIN_WINDOW_MS padrão 300000. O limite por origem TCP é dez vezes o de conta e inclui sucessos. O proxy pode concentrar usuários. Ajustar após medir o uso local. Janela fixa por processo, sem confiar em cabeçalhos de proxy.
+- Novo login obrigatório para cookies antigos. Sessões SQLite por 12 horas, cookie HttpOnly, SameSite=Lax, Secure em produção. Logout revoga a sessão atual. Dados privados do navegador ficam em memória. Endereços pertencem à conta, sem importação do armazenamento antigo. Mudança de conta descarta estado e a sacola anônima é mantida somente na passagem para o primeiro login de cliente.
+- Textos comuns até 250 caracteres, nome 100, e-mail 160, telefone 30, descrição 500, categoria 50 e nota 300. Novas senhas entre oito caracteres e 1024 bytes. Senhas legadas continuam sujeitas ao limite do corpo. Valores em centavos inteiros. Até 30 linhas por pedido e 1 a 20 unidades por linha.
 
 ## Verificar localmente
 
@@ -56,6 +72,7 @@ Os testes com node:test criam cópias da API em diretórios temporários própri
 - `GET /api/health`
 - `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
 - `GET /api/establishments`, `GET /api/products?establishmentId=...`
+- `GET /api/addresses`, `POST /api/addresses`, `PATCH /api/addresses/:id`, `DELETE /api/addresses/:id`. O checkout aceita o endereço completo ou o identificador salvo do titular.
 - `GET /api/orders`, `POST /api/orders`, `GET /api/orders/:id`
 - `PATCH /api/orders/:id/status`, `PATCH /api/orders/:id/cancel`, `PATCH /api/orders/:id/cancellation-request`, `PATCH /api/orders/:id/refuse`
 - `GET /api/merchant/profile`, `PATCH /api/merchant/profile`
@@ -63,13 +80,14 @@ Os testes com node:test criam cópias da API em diretórios temporários própri
 
 O pedido é verificado e calculado no servidor. A exclusão de produto o retira do catálogo sem apagar itens históricos de pedidos. O status guarda data, hora e responsável.
 
-O lojista pode recusar somente pedidos recebidos da própria loja. A operação /refuse não exige motivo. Pedido e evento são confirmados na mesma transação. A API expõe refused para a recusa e cancelled para o cancelamento. Para preservar o esquema atual, o SQLite usa o estado terminal cancelled em ambos e o evento refused diferencia a recusa. Códigos PT- com sete dígitos são reservados dentro da transação.
+O lojista pode recusar pedidos recebidos da própria loja sem justificar. O banco e a API usam refused. Cada novo evento guarda tipo, estado anterior quando aplicável, estado resultante, data, autor estável e nome para exibição. Uma solicitação em preparo mantém o status. Veja [OpenAPI](docs/openapi.json) para os contratos.
 
 ## Estrutura
 
 - `src/app/` e `src/features/` — interface React e fluxos do cliente e lojista.
-- `src/services/` — chamadas REST e armazenamento local de preferências/endereço.
-- `api/server.mjs` — API REST e inicialização do banco SQLite.
+- `src/services/` — cliente HTTP e isolamento do estado em memória.
+- `api/server.mjs`, `app.mjs`, `http.mjs` e `config.mjs` — ciclo de vida, rotas, HTTP e ambiente.
+- `api/database/` — conexão, migrações e seeds. `api/modules/` — autenticação, sessões, limites, endereços, catálogo e pedidos.
 - `data/delivery-local.sqlite` — banco local criado ao iniciar, ignorado pelo Git.
 - `docs/` — especificação, referências visuais e relatórios do projeto.
 
@@ -78,5 +96,5 @@ O lojista pode recusar somente pedidos recebidos da própria loja. A operação 
 - Banco em arquivo local, pensado para execução e apresentação do MVP; publicação multiusuário precisa de banco e infraestrutura gerenciada.
 - O acesso do estabelecimento é criado por seed para os quatro estabelecimentos demonstrativos; cadastro público de novos lojistas e administração de plataforma ficam fora desta versão.
 - Recuperação de senha por e-mail, notificações externas, pagamentos online, chat e rastreamento GPS não são implementados.
-- Avaliações, favoritos e endereços ainda ficam no navegador. Produtos, contas e pedidos ficam no SQLite. A sessão usa cookie assinado, ainda sem revogação persistente.
-- Análise de solicitação de cancelamento em preparo e auditoria com estado anterior explícito permanecem pendentes. Esta versão não está homologada para produção.
+- Sacola, favoritos, avaliações e edições locais de perfil são temporários. Os dados originais do perfil vêm da API. Não há sincronização das preferências entre dispositivos.
+- Análise de cancelamento em preparo e homologação final permanecem pendentes.
