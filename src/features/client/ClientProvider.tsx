@@ -6,6 +6,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { useLocation } from 'react-router-dom';
+import { Button } from '../../components/ui/Button';
 import { findEstablishment, findProduct } from '../../data/mock/establishments';
 import { freshState, purgeLegacyState } from '../../services/clientStorage';
 import { apiRequest, sessionChannel, bindSession, exitSession, mapApiEstablishment, type ApiEstablishment, type ApiUser } from '../../services/api';
@@ -139,17 +141,22 @@ function ClientData({ children, initial }: { children: ReactNode; initial: Clien
   const [ordersError, setOrdersError] = useState(false);
   const [addressError, setAddressError] = useState(false);
   const [loadingAddresses, setLoadingAddresses] = useState(initial.signedIn);
+  const { pathname } = useLocation();
+  const [catalogAttempt, retryCatalog] = useState(0);
+  const [addressAttempt, retryAddresses] = useState(0);
+  const [orderAttempt, retryOrders] = useState(0);
   const [owner, setOwner] = useState(0);
 
   useEffect(() => {
     if (!state.signedIn) return;
     let live = true;
     apiRequest<DeliveryAddress[]>('/addresses').then(addresses => {
+      if (live) setAddressError(false);
       if (live) setState(current => ({ ...current, addresses, selectedAddressId: addresses[0]?.id ?? '' }));
     }).catch(() => { if (live) setAddressError(true); })
       .finally(() => { if (live) setLoadingAddresses(false); });
     return () => { live = false; };
-  }, [state.signedIn, owner]);
+  }, [state.signedIn, owner, addressAttempt]);
 
   useEffect(() => {
     let live = true;
@@ -175,7 +182,7 @@ function ClientData({ children, initial }: { children: ReactNode; initial: Clien
     const timer = window.setInterval(refreshCatalog, 15_000);
 
     return () => { live = false; window.clearInterval(timer); };
-  }, []);
+  }, [catalogAttempt]);
 
   useEffect(() => {
     if (!state.signedIn) return;
@@ -189,7 +196,7 @@ function ClientData({ children, initial }: { children: ReactNode; initial: Clien
     void refresh();
     const timer = window.setInterval(refresh, 5_000);
     return () => { live = false; window.clearInterval(timer); };
-  }, [state.signedIn, owner]);
+  }, [state.signedIn, owner, orderAttempt]);
 
   const selectedAddress = state.addresses.find((address) => address.id === state.selectedAddressId);
   const cartEstablishment = state.cartEstablishmentId
@@ -449,14 +456,28 @@ function ClientData({ children, initial }: { children: ReactNode; initial: Clien
     [state, selectedAddress, cartEstablishment, cartSubtotalCents, cartTotalCents],
   );
 
-  if (catalogPending && !location.pathname.startsWith('/lojista')) return <p role="status">Consultando catálogo…</p>;
-  if (loadingOrders && location.pathname.startsWith('/pedidos')) return <p role="status">Consultando pedidos…</p>;
-  if (loadingAddresses) return <p role="status">Consultando endereços…</p>;
+  const needsCatalog = /^\/(?:$|buscar|filtros|estabelecimentos|produtos|favoritos|sacola|checkout)/.test(pathname);
+  const needsOrders = /^\/(?:pedidos|avaliar|notificacoes)/.test(pathname);
+  const needsAddress = /^\/(?:enderecos|checkout)/.test(pathname);
+  if (catalogPending && needsCatalog) return <p role="status">Consultando catálogo…</p>;
+  if (loadingOrders && needsOrders) return <p role="status">Consultando pedidos…</p>;
+  if (loadingAddresses && needsAddress) return <p role="status">Consultando endereços…</p>;
+
+  const problem = catalogError && needsCatalog
+    ? { subject: 'o catálogo', retry: () => { setCatalogPending(true); retryCatalog(n => n + 1); } }
+    : ordersError && needsOrders
+    ? { subject: 'os pedidos', retry: () => { setLoadingOrders(true); retryOrders(n => n + 1); } }
+    : addressError && needsAddress
+    ? { subject: 'os endereços', retry: () => { setLoadingAddresses(true); retryAddresses(n => n + 1); } }
+    : null;
   return <ClientContext.Provider key={owner} value={value}>
-    {ordersError && <p role="alert">Não foi possível atualizar os pedidos.</p>}
-    {addressError && <p role="alert">Erro ao carregar endereços. Atualize a página para tentar novamente.</p>}
-    {catalogError && <p role="alert">Não foi possível atualizar o catálogo. Verifique sua conexão.</p>}
-    {children}
+    {problem ? <main className="container page-shell narrow-page">
+      <section className="card form-stack" role="alert">
+        <h1>Não foi possível consultar {problem.subject}.</h1>
+        <p>Confira a conexão. Sua sacola será mantida ao tentar novamente.</p>
+        <Button onClick={problem.retry}>Tentar novamente</Button>
+      </section>
+    </main> : children}
   </ClientContext.Provider>;
 }
 

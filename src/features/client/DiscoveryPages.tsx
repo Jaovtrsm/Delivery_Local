@@ -40,7 +40,7 @@ export function HomePage() {
           <p>Descubra estabelecimentos locais e escolha algo feito pertinho.</p>
           <form className="search-box home-search" onSubmit={submitSearch}>
             <Icon name="search" />
-            <input aria-label="Buscar restaurantes ou produtos" placeholder="O que vamos pedir hoje?" value={query} onChange={(event) => setQuery(event.target.value)} />
+            <input aria-label="Buscar estabelecimento" placeholder="O que vamos pedir hoje?" value={query} onChange={(event) => setQuery(event.target.value)} />
             <Button type="submit">Buscar</Button>
           </form>
         </div>
@@ -85,7 +85,7 @@ export function HomePage() {
             ))}
           </div>
         ) : <EmptyState title="Nenhum estabelecimento disponível" description="Volte em outro momento para consultar as opções." />}
-        <p className="demo-disclaimer">Avaliações, distância, preços e taxas nesta demonstração são dados fictícios.</p>
+        <p className="demo-disclaimer">Ilustrações, avaliações, distância, preços e taxas são demonstrativos.</p>
       </section>
     </Container>
   );
@@ -134,14 +134,14 @@ export function SearchPage() {
     <Container className="page-shell">
       <PageTitle eyebrow="Encontre por perto" title="Encontre seu próximo pedido"><p>Busque uma loja ou explore as categorias locais.</p></PageTitle>
       <form className="search-box search-page__input" onSubmit={submit}>
-        <Icon name="search" /><input aria-label="Buscar estabelecimento" placeholder="Prato ou estabelecimento" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <Icon name="search" /><input aria-label="Buscar estabelecimento" placeholder="Nome do estabelecimento" value={query} onChange={(event) => setQuery(event.target.value)} />
         <Button type="submit">Buscar</Button>
       </form>
       <div className="search-shortcuts">
         <Link to={`/filtros?${params.toString()}`} className="filter-shortcut"><Icon name="filter" /> Filtrar por categoria, nota e prazo</Link>
         <div className="category-pills"><Link className={!filters.category ? 'is-selected' : ''} to="/buscar">Todas</Link>{categories.map((category) => <Link className={filters.category === category.id ? 'is-selected' : ''} key={category.id} to={`/buscar?${new URLSearchParams({ ...Object.fromEntries(params), categoria: category.id }).toString()}`}>{category.label}</Link>)}</div>
       </div>
-      <div className="section-heading search-results__heading"><div><span className="eyebrow">{filtered.length} opções</span><h2>Estabelecimentos</h2></div>{params.size > 0 && <Button variant="secondary" onClick={clearFilters}>Limpar filtros</Button>}</div>
+      <div className="section-heading search-results__heading"><div><span className="eyebrow">{filtered.length} {filtered.length === 1 ? 'opção' : 'opções'}</span><h2>Estabelecimentos</h2></div>{params.size > 0 && <Button variant="secondary" onClick={clearFilters}>Limpar filtros</Button>}</div>
       {filtered.length > 0 ? <div className="establishment-grid">{filtered.map((store) => <EstablishmentCard establishment={store} key={store.id} />)}</div> : <EmptyState title="Não encontramos resultados" description="Tente outro termo ou limpe os filtros para consultar todas as lojas." action={<Button variant="secondary" onClick={clearFilters}>Limpar busca e filtros</Button>} />}
     </Container>
   );
@@ -180,7 +180,7 @@ export function FiltersPage() {
       <section className="filter-group"><h2>Categorias</h2><div className="filter-options filter-options--categories">{options.map((option) => <label className={category === option.value ? 'filter-option is-selected' : 'filter-option'} key={option.value || 'all'}><input type="radio" name="category" checked={category === option.value} onChange={() => setCategory(option.value)} /><span>{option.label}</span>{category === option.value && <Icon name="check" size={18} />}</label>)}</div></section>
       <section className="filter-group"><h2>Avaliação demonstrativa</h2><div className="filter-options"><label className="filter-option"><input type="checkbox" checked={rating} onChange={(event) => setRating(event.target.checked)} /><span>4,9 ou mais</span><Icon name="star" size={18} /></label></div></section>
       <section className="filter-group"><h2>Prazo demonstrativo</h2><div className="filter-options filter-options--inline">{[{ label: 'Qualquer prazo', value: 0 }, { label: 'Até 35 min', value: 35 }, { label: 'Até 45 min', value: 45 }].map((option) => <label className={delivery === option.value ? 'filter-option is-selected' : 'filter-option'} key={option.value}><input type="radio" name="delivery" checked={delivery === option.value} onChange={() => setDelivery(option.value)} /><span>{option.label}</span></label>)}</div></section>
-      <div className="filter-actions"><Button variant="secondary" onClick={clear}>Limpar filtros</Button><Button onClick={apply}>Mostrar {preview} resultados</Button></div>
+      <div className="filter-actions"><Button variant="secondary" onClick={clear}>Limpar filtros</Button><Button onClick={apply}>Mostrar {preview} {preview === 1 ? 'resultado' : 'resultados'}</Button></div>
     </Container>
   );
 }

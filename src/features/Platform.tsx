@@ -91,6 +91,8 @@ type Application = Record<keyof typeof labels, string> & {
   history: { revision: number; status: keyof typeof statuses; reason: string; decided: string; reviewer?: string; reviewerId?: string }[];
 };
 
+const states = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
+
 function ShopForm({ item }: { item?: Application }) {
   return <Card><h2>{item ? 'Atualizar cadastro' : 'Nova solicitação'}</h2>
     <ActionForm label={!item ? 'Solicitar cadastro' : item.status === 'pending' ? 'Salvar alterações' : 'Corrigir e reenviar'}
@@ -103,7 +105,15 @@ function ShopForm({ item }: { item?: Application }) {
           return 'Solicitação recebida. Entre acima para acompanhar.';
         }
       }}>
-      {Object.entries(labels).map(([key, label]) => <Input key={key} name={key} label={label}
+      {Object.entries(labels).map(([key, label]) => key === 'state' ?
+        <label key={key} className="field"><span className="field__label">UF</span>
+          <select name="state" className="input" defaultValue={item?.state?.toUpperCase() ?? ''} required>
+            <option value="">Selecione a UF</option>
+            {states.map(uf => <option key={uf}>{uf}</option>)}
+          </select>
+        </label> :
+        <Input key={key} name={key} label={label}
+        mask={key === 'phone' || key === 'document' || key === 'zip' ? key : undefined}
         defaultValue={item?.[key as keyof typeof labels]} type={key === 'email' ? 'email' : 'text'}
         maxLength={100} required={key !== 'extra'} />)}
       {!item && <Input label="Senha (mínimo 8 caracteres)" name="password" type="password" minLength={8} required autoComplete="new-password" />}

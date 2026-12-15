@@ -76,7 +76,8 @@ export function CheckoutPage() {
 }
 
 function OrderCard({ order, onReorder, hasReview }: { order: ClientOrder; onReorder: (order: ClientOrder) => void; hasReview: boolean }) {
-  return <Card className="order-card"><Link className="order-card__main" to={'/pedidos/' + order.id}><div className="order-card__heading"><div><span className="eyebrow">{order.displayId}</span><h3>{order.establishmentName}</h3></div><Badge tone={order.status === 'delivered' ? 'success' : 'neutral'}>{getStatusLabel(order.status)}</Badge></div><p>{formatDate(order.createdAt)} · {order.items.reduce((total, item) => total + item.quantity, 0)} itens</p><strong>{formatBRL(order.totalCents)}</strong></Link><div className="order-card__actions"><Link to={'/pedidos/' + order.id}>Ver pedido</Link>{order.status === 'delivered' && <Link to={'/avaliar/' + order.id}>{hasReview ? 'Editar avaliação' : 'Avaliar pedido'}</Link>}<Button variant="secondary" onClick={() => onReorder(order)}><Icon name="refresh" size={17} /> Pedir novamente</Button></div></Card>;
+  const count = order.items.reduce((total, item) => total + item.quantity, 0);
+  return <Card className="order-card"><Link className="order-card__main" to={'/pedidos/' + order.id}><div className="order-card__heading"><div><span className="eyebrow">{order.displayId}</span><h3>{order.establishmentName}</h3></div><Badge tone={order.status === 'delivered' ? 'success' : 'neutral'}>{getStatusLabel(order.status)}</Badge></div><p>{formatDate(order.createdAt)} · {count} {count === 1 ? 'item' : 'itens'}</p><strong>{formatBRL(order.totalCents)}</strong></Link><div className="order-card__actions"><Link to={'/pedidos/' + order.id}>Ver pedido</Link>{order.status === 'delivered' && <Link to={'/avaliar/' + order.id}>{hasReview ? 'Editar avaliação' : 'Avaliar pedido'}</Link>}<Button variant="secondary" onClick={() => onReorder(order)}><Icon name="refresh" size={17} /> Pedir novamente</Button></div></Card>;
 }
 
 function OrderLogin() {

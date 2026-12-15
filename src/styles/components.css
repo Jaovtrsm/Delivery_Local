@@ -156,6 +156,8 @@
   border-color: var(--color-text-secondary);
 }
 
+.field__error { color: var(--color-focus); font-size: var(--font-size-sm); }
+.input[aria-invalid="true"] { border-color: var(--color-focus); }
 .field__hint {
   color: var(--color-text-secondary);
   font-size: 0.8125rem;
@@ -193,7 +195,7 @@
 }
 
 .badge--neutral {
-  color: var(--color-text-secondary);
+  color: var(--color-muted-on-tint);
   background: #f0f2ee;
 }
 
