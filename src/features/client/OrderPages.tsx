@@ -33,7 +33,9 @@ export function CartPage() {
           </Card>)}</div>
           <Link className="button button--secondary add-more-button" to={'/estabelecimentos/' + cartEstablishment.id}>Adicionar mais itens</Link>
         </div>
-        <Card className="summary-card"><span className="eyebrow">Confira os valores</span><h2>Resumo do pedido</h2><div className="summary-row"><span>Produtos</span><strong>{formatBRL(cartSubtotalCents)}</strong></div><div className="summary-row"><span>Entrega</span><strong>{formatBRL(cartEstablishment.deliveryFeeCents)}</strong></div><div className="summary-row summary-total"><span>Total</span><strong>{formatBRL(cartTotalCents)}</strong></div><p className="summary-demo">Os valores são conferidos no envio do pedido.</p><Link className="button button--primary button-block" to="/checkout">Continuar para entrega</Link></Card>
+        <Card className="summary-card"><span className="eyebrow">Confira os valores</span><h2>Resumo do pedido</h2><div className="summary-row"><span>Produtos</span><strong>{formatBRL(cartSubtotalCents)}</strong></div><div className="summary-row"><span>Entrega</span><strong>{formatBRL(cartEstablishment.deliveryFeeCents)}</strong></div><div className="summary-row summary-total"><span>Total</span><strong>{formatBRL(cartTotalCents)}</strong></div><p className="summary-demo">Os valores são conferidos no envio do pedido.</p>{cartEstablishment.open
+          ? <Link className="button button--primary button-block" to="/checkout">Continuar para entrega</Link>
+          : <p role="status">Loja fechada. Sua sacola será mantida.</p>}</Card>
       </div>
     </Container>
   );
@@ -46,6 +48,10 @@ export function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   if (!state.cartItems.length || !cartEstablishment) return <Container className="page-shell"><EmptyState title="Sua sacola está vazia" description="Adicione itens de um estabelecimento para continuar." action={<Link to="/">Voltar aos estabelecimentos</Link>} /></Container>;
+  if (!cartEstablishment.open) return <Container className="page-shell">
+    <EmptyState title="Loja fechada" description="Sua sacola foi mantida. Tente novamente quando a loja abrir."
+      action={<Link to="/sacola">Voltar à sacola</Link>} />
+  </Container>;
   async function confirmOrder() { if (!selectedAddress || submitting) return; setSubmitting(true); setSubmitError(''); try { const order = await createOrder(paymentAgreement); if (order) navigate('/pedidos/' + order.id); } catch (error) { setSubmitError(error instanceof Error ? error.message : 'Não foi possível registrar o pedido.'); } finally { setSubmitting(false); } }
 
   return (
@@ -100,6 +106,7 @@ export function OrdersPage() {
     const result = reorderOrder(order.id, replace);
     if (result === 'requires-establishment-switch') setPendingStore(order);
     else if (result === 'added') navigate('/sacola');
+    else if (result === 'unavailable') setNotice('A loja está fechada. Tente novamente quando ela abrir.');
     else if (result === 'limit') setNotice('Sua sacola pode ter até 30 itens diferentes.');
     else setNotice('Não foi possível repetir o pedido completo: algum produto ou adicional não está disponível.');
   }

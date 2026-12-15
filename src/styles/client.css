@@ -93,7 +93,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .establishment-card__body > p { min-height: 38px; margin: 0; color: var(--color-text-secondary); font-size: 12px; line-height: 1.55; }
 .establishment-card__meta { display: flex; gap: 12px; margin-top: 13px; color: var(--color-text-secondary); font-size: 11px; }
 .establishment-card__delivery { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 11px; border-top: 1px solid #edf0eb; font-size: 12px; }
-.establishment-card__delivery span { color: var(--color-text-secondary); font-size: 10px; }
+.establishment-card__delivery span { color: var(--color-primary-hover); font-size: 12px; }
 .favorite-toggle { position: absolute; z-index: 2; top: 12px; right: 12px; display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid rgb(229 233 227 / 80%); border-radius: 50%; color: var(--color-text-secondary); background: white; box-shadow: 0 4px 14px rgb(32 42 37 / 10%); cursor: pointer; }
 .favorite-toggle:hover, .favorite-toggle.is-active { color: var(--color-primary-hover); }
 .favorite-toggle.is-active svg { fill: var(--color-accent-border); }
@@ -128,7 +128,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .store-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .store-open, .store-closed { font-size: 12px; font-weight: 700; }
 .store-open { color: #28633d; }
-.store-closed { color: #69736d; }
+.store-closed { display: block; color: var(--color-focus); }
+.product-match { margin-block: 6px; font-size: .875rem; font-weight: 600; }
+.establishment-card__delivery span { text-decoration: underline; text-underline-offset: 3px; }
+.establishment-card__eyebrow { flex-wrap: wrap; }
 .store-hero h1 { margin: 9px 0 7px; font-size: clamp(27px, 4vw, 38px); letter-spacing: -.05em; }
 .store-hero__content > p { max-width: 650px; margin: 0; color: var(--color-text-secondary); line-height: 1.6; }
 .store-meta { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-top: 16px; font-size: 12px; font-weight: 600; }
@@ -404,7 +407,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   .rating { font-size: 10px; }
   .establishment-card__meta { gap: 8px; margin-top: 8px; font-size: 10px; }
   .establishment-card__delivery { align-items: start; flex-direction: column; gap: 3px; margin-top: 7px; padding-top: 7px; font-size: 10px; }
-  .establishment-card__delivery span { font-size: 9px; }
+  .establishment-card__delivery span { font-size: 12px; }
   .favorite-toggle { top: 7px; right: 7px; width: 34px; height: 34px; }
   .favorite-toggle svg { width: 17px; }
   .card-with-favorite .establishment-card__body { padding-right: 37px; }

@@ -2,24 +2,32 @@ import { randomUUID } from 'node:crypto';
 import { db, rows } from '../database/connection.mjs';
 import { clean, fail, send } from '../http.mjs';
 
+// Lojas legadas já existem sem candidatura. RF08 só materializa uma nova após aprovação.
+const publicStore = `NOT EXISTS (
+  SELECT 1 FROM applications a WHERE a.applicant = s.owner_user_id AND a.status <> 'approved'
+)`;
+
 function productList(storeId, includeUnavailable = false) {
   if (includeUnavailable && !storeId) fail(403, 'Loja não autorizada.');
-  const products = storeId
-    ? rows('SELECT * FROM products WHERE establishment_id=? AND archived=0 ORDER BY category,name', storeId)
-    : rows('SELECT * FROM products WHERE archived=0 ORDER BY establishment_id,category,name');
-  return products.filter(p => includeUnavailable || p.available === 1).map(p => ({
+  const products = includeUnavailable
+    ? rows('SELECT * FROM products WHERE establishment_id=? AND archived=0 ORDER BY category,name,id', storeId)
+    : rows(`SELECT p.* FROM products p JOIN establishments s ON s.id=p.establishment_id
+        WHERE p.archived=0 AND p.available=1 AND ${publicStore}
+          ${storeId ? 'AND p.establishment_id=?' : ''}
+        ORDER BY p.establishment_id,p.category,p.name,p.id`, ...(storeId ? [storeId] : []));
+  return products.map(p => ({
     id: p.id, establishmentId: p.establishment_id, name: p.name, description: p.description,
     priceCents: p.price_cents, category: p.category, available: !!p.available,
     artwork: p.artwork, addOns: JSON.parse(p.add_ons_json),
   }));
 }
 
-function mapEstablishment(s) {
+function mapEstablishment(s, products) {
   return {
     id: s.id, name: s.name, description: s.description, category: s.category, categoryLabel: s.category_label,
     rating: s.rating, reviewCount: s.review_count, deliveryFeeCents: s.delivery_fee_cents,
     minOrderCents: s.min_order_cents, deliveryMin: s.delivery_min, deliveryMax: s.delivery_max,
-    distance: s.distance, open: !!s.is_open, isOpen: !!s.is_open, artwork: s.artwork, products: productList(s.id),
+    distance: s.distance, open: !!s.is_open, isOpen: !!s.is_open, artwork: s.artwork, products,
   };
 }
 
@@ -49,7 +57,12 @@ function updateProduct(method, store, id, body) {
 }
 
 export function catalog({ req, res, url, area, id, action, session, body }) {
-  if (area === 'establishments') return send(res, 200, rows('SELECT * FROM establishments ORDER BY name').map(mapEstablishment));
+  if (area === 'establishments') {
+    const stores = rows(`SELECT s.* FROM establishments s WHERE ${publicStore}
+      ORDER BY s.is_open DESC, s.name COLLATE NOCASE, s.id`);
+    const products = Map.groupBy(productList(), product => product.establishmentId);
+    return send(res, 200, stores.map(store => mapEstablishment(store, products.get(store.id) ?? [])));
+  }
   if (area === 'products') {
     const filter = url.searchParams.get('establishmentId');
     if (filter !== null && !/^[\w-]{1,100}$/.test(filter)) fail(400, 'Identificador inválido.');
@@ -68,7 +81,7 @@ export function catalog({ req, res, url, area, id, action, session, body }) {
       db.prepare('UPDATE establishments SET description=?,is_open=? WHERE id=? AND owner_user_id=?')
         .run(info.description, info.is_open, store, session.sub);
     }
-    return send(res, 200, mapEstablishment(info));
+    return send(res, 200, mapEstablishment(info, productList(info.id)));
   }
   if (req.method === 'GET') return send(res, 200, productList(store, true));
   return send(res, req.method === 'POST' ? 201 : 200, updateProduct(req.method, store, action, body));

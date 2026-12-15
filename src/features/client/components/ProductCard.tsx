@@ -4,14 +4,14 @@ import { formatBRL } from '../formatters';
 import type { Product } from '../types';
 import { FoodArtwork } from './FoodArtwork';
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({ product, open }: { product: Product; open: boolean }) {
   const content = (
     <>
       <FoodArtwork kind={product.artwork} className="product-card__art" label={product.name} />
       <div className="product-card__copy">
         <div className="product-card__title-line">
           <h3>{product.name}</h3>
-          {product.available && <span className="product-card__plus" aria-hidden="true">+</span>}
+          {open && product.available && <span className="product-card__plus" aria-hidden="true">+</span>}
         </div>
         <p>{product.description}</p>
         <strong>{formatBRL(product.priceCents)}</strong>

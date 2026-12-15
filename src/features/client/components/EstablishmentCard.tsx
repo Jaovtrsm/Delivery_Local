@@ -6,9 +6,9 @@ import type { Establishment } from '../types';
 import { formatBRL } from '../formatters';
 import { FoodArtwork } from './FoodArtwork';
 
-type EstablishmentCardProps = { establishment: Establishment };
+type EstablishmentCardProps = { establishment: Establishment; match?: string };
 
-export function EstablishmentCard({ establishment }: EstablishmentCardProps) {
+export function EstablishmentCard({ establishment, match }: EstablishmentCardProps) {
   return (
     <Card className="establishment-card">
       <Link className="establishment-card__link" to={`/estabelecimentos/${establishment.id}`}>
@@ -16,17 +16,19 @@ export function EstablishmentCard({ establishment }: EstablishmentCardProps) {
         <div className="establishment-card__body">
           <div className="establishment-card__eyebrow">
             <Badge tone="neutral">{establishment.categoryLabel}</Badge>
-            <span className="rating"><Icon name="star" size={15} /> {establishment.rating.toFixed(1)}</span>
+            {establishment.reviewCount > 0 && <span className="rating"><Icon name="star" size={15} /> {establishment.rating.toFixed(1)}</span>}
           </div>
           <h3>{establishment.name}</h3>
-          <p>{establishment.description}</p>
+          {!establishment.open && <strong className="store-closed">Fechada · apenas consulta</strong>}
+          {match && <div className="product-match">No cardápio · {match}</div>}
+          {establishment.description && <p>{establishment.description}</p>}
           <div className="establishment-card__meta">
             <span>{establishment.deliveryMin}–{establishment.deliveryMax} min</span>
             <span>{establishment.distance}</span>
           </div>
           <div className="establishment-card__delivery">
             <strong>Entrega {formatBRL(establishment.deliveryFeeCents)}</strong>
-            <span>Valores demonstrativos</span>
+            <span>Ver cardápio →</span>
           </div>
         </div>
       </Link>

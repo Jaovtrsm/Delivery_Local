@@ -27,6 +27,7 @@ type AddToCartResult = 'limit' | 'added' | 'requires-establishment-switch' | 'un
 
 type ClientContextValue = {
   state: ClientState;
+  catalog: typeof establishments;
   selectedAddress: DeliveryAddress | undefined;
   cartEstablishment: ReturnType<typeof findEstablishment>;
   cartSubtotalCents: number;
@@ -212,6 +213,7 @@ function ClientData({ children, initial }: { children: ReactNode; initial: Clien
     addOns: AddOn[] = [],
     replaceEstablishment = false,
   ): AddToCartResult {
+    if (!findEstablishment(product.establishmentId)?.open) return 'unavailable';
     const change = addCartLine(state, product, quantity, note, addOns, replaceEstablishment, newId('item'));
     if (change.result === 'added') {
       setState(current => ({ ...current, cartItems: change.items, cartEstablishmentId: product.establishmentId }));
@@ -294,6 +296,7 @@ function ClientData({ children, initial }: { children: ReactNode; initial: Clien
     const address = state.addresses.find((item) => item.id === state.selectedAddressId);
     if (!establishment || !address || state.cartItems.length === 0) return null;
 
+    if (!establishment.open) throw new Error('A loja está fechada. Sua sacola foi mantida.');
     if (!state.signedIn) return null;
     const order = await apiRequest<ClientOrder>('/orders', { method: 'POST', body: JSON.stringify({
       establishmentId: establishment.id,
@@ -334,6 +337,7 @@ function ClientData({ children, initial }: { children: ReactNode; initial: Clien
   function reorderOrder(orderId: string, replaceEstablishment = false): AddToCartResult | 'incomplete' {
     const order = state.orders.find((item) => item.id === orderId);
     if (!order) return 'incomplete';
+    if (!findEstablishment(order.establishmentId)?.open) return 'unavailable';
 
     const products = order.items.map((item) => ({ item, product: findProduct(item.productId) }));
     if (products.some(({ item, product }) =>
@@ -428,6 +432,7 @@ function ClientData({ children, initial }: { children: ReactNode; initial: Clien
   const value = useMemo<ClientContextValue>(
     () => ({
       state,
+      catalog: establishments,
       selectedAddress,
       cartEstablishment,
       cartSubtotalCents,

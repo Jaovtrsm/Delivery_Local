@@ -6,7 +6,8 @@ import { Card } from '../../components/ui/Card';
 import { Container } from '../../components/ui/Container';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Icon } from '../../components/ui/Icon';
-import { categories, establishments, findEstablishment, findProduct } from '../../data/mock/establishments';
+import { filterStores } from './search';
+import { categories, findEstablishment, findProduct } from '../../data/mock/establishments';
 import { useClient } from './ClientProvider';
 import { formatBRL } from './formatters';
 import { EstablishmentCard } from './components/EstablishmentCard';
@@ -23,8 +24,7 @@ function CategoryMark({ kind, label }: { kind: string; label: string }) {
 export function HomePage() {
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
-  const { state, toggleFavorite } = useClient();
-  const available = establishments.filter((store) => store.open);
+  const { state, toggleFavorite, catalog } = useClient();
 
   function submitSearch(event: FormEvent) {
     event.preventDefault();
@@ -40,7 +40,7 @@ export function HomePage() {
           <p>Descubra estabelecimentos locais e escolha algo feito pertinho.</p>
           <form className="search-box home-search" onSubmit={submitSearch}>
             <Icon name="search" />
-            <input aria-label="Buscar estabelecimento" placeholder="O que vamos pedir hoje?" value={query} onChange={(event) => setQuery(event.target.value)} />
+            <input aria-label="Buscar estabelecimento ou produto" placeholder="O que vamos pedir hoje?" value={query} onChange={(event) => setQuery(event.target.value)} />
             <Button type="submit">Buscar</Button>
           </form>
         </div>
@@ -73,9 +73,9 @@ export function HomePage() {
           <div><span className="eyebrow">Comércio local</span><h2 id="nearby-title">Estabelecimentos para você</h2></div>
           <Link to="/buscar">Ver todos <Icon name="arrow" size={17} /></Link>
         </div>
-        {available.length > 0 ? (
+        {catalog.length > 0 ? (
           <div className="establishment-grid">
-            {available.map((store) => (
+            {catalog.map((store) => (
               <div className="card-with-favorite" key={store.id}>
                 <EstablishmentCard establishment={store} />
                 <button className={`favorite-toggle ${state.favorites.includes(store.id) ? 'is-active' : ''}`} onClick={() => toggleFavorite(store.id)} aria-label={state.favorites.includes(store.id) ? `Remover ${store.name} dos favoritos` : `Adicionar ${store.name} aos favoritos`}>
@@ -99,17 +99,8 @@ function readSearchParams(params: URLSearchParams) {
   return { query: params.get('q') ?? '', category: validCategory, minRating: rating === '49', maxDelivery: [35, 45].includes(maxDelivery) ? maxDelivery : 0 };
 }
 
-function filterStores(query: string, category: string, minRating: boolean, maxDelivery: number) {
-  return establishments.filter((store) =>
-    store.open &&
-    store.name.toLocaleLowerCase('pt-BR').includes(query.trim().toLocaleLowerCase('pt-BR')) &&
-    (!category || store.category === category) &&
-    (!minRating || store.rating >= 4.9) &&
-    (!maxDelivery || store.deliveryMax <= maxDelivery),
-  );
-}
-
 export function SearchPage() {
+  const { catalog } = useClient();
   const [params, setParams] = useSearchParams();
   const filters = readSearchParams(params);
   const [query, setQuery] = useState(filters.query);
@@ -119,7 +110,7 @@ export function SearchPage() {
     setParams(next, { replace: true });
   };
   useEffect(() => setQuery(filters.query), [filters.query]);
-  const filtered = filterStores(filters.query, filters.category, filters.minRating, filters.maxDelivery);
+  const filtered = filterStores(catalog, filters.query, filters.category, filters.minRating, filters.maxDelivery);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -132,9 +123,9 @@ export function SearchPage() {
 
   return (
     <Container className="page-shell">
-      <PageTitle eyebrow="Encontre por perto" title="Encontre seu próximo pedido"><p>Busque uma loja ou explore as categorias locais.</p></PageTitle>
+      <PageTitle eyebrow="Encontre por perto" title="Encontre seu próximo pedido"><p>Busque pelo nome da loja ou de um produto.</p></PageTitle>
       <form className="search-box search-page__input" onSubmit={submit}>
-        <Icon name="search" /><input aria-label="Buscar estabelecimento" placeholder="Nome do estabelecimento" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <Icon name="search" /><input aria-label="Buscar estabelecimento ou produto" placeholder="Prato ou estabelecimento" value={query} onChange={(event) => setQuery(event.target.value)} />
         <Button type="submit">Buscar</Button>
       </form>
       <div className="search-shortcuts">
@@ -142,12 +133,13 @@ export function SearchPage() {
         <div className="category-pills"><Link className={!filters.category ? 'is-selected' : ''} to="/buscar">Todas</Link>{categories.map((category) => <Link className={filters.category === category.id ? 'is-selected' : ''} key={category.id} to={`/buscar?${new URLSearchParams({ ...Object.fromEntries(params), categoria: category.id }).toString()}`}>{category.label}</Link>)}</div>
       </div>
       <div className="section-heading search-results__heading"><div><span className="eyebrow">{filtered.length} {filtered.length === 1 ? 'opção' : 'opções'}</span><h2>Estabelecimentos</h2></div>{params.size > 0 && <Button variant="secondary" onClick={clearFilters}>Limpar filtros</Button>}</div>
-      {filtered.length > 0 ? <div className="establishment-grid">{filtered.map((store) => <EstablishmentCard establishment={store} key={store.id} />)}</div> : <EmptyState title="Não encontramos resultados" description="Tente outro termo ou limpe os filtros para consultar todas as lojas." action={<Button variant="secondary" onClick={clearFilters}>Limpar busca e filtros</Button>} />}
+      {filtered.length > 0 ? <div className="establishment-grid">{filtered.map(({ store, match }) => <EstablishmentCard establishment={store} match={match} key={store.id} />)}</div> : <EmptyState title="Não encontramos resultados" description="Tente outro termo ou limpe os filtros para consultar todas as lojas." action={<Button variant="secondary" onClick={clearFilters}>Limpar busca e filtros</Button>} />}
     </Container>
   );
 }
 
 export function FiltersPage() {
+  const { catalog } = useClient();
   const [params, setParams] = useSearchParams();
   const current = readSearchParams(params);
   const navigate = useNavigate();
@@ -158,7 +150,7 @@ export function FiltersPage() {
     { value: '', label: 'Todas as categorias' },
     ...categories.map((item) => ({ value: item.id, label: item.label })),
   ];
-  const preview = filterStores(current.query, category, rating, delivery).length;
+  const preview = filterStores(catalog, current.query, category, rating, delivery).length;
 
   function apply() {
     const next = new URLSearchParams(params);
@@ -198,20 +190,20 @@ export function EstablishmentPage() {
       <section className="store-hero">
         <FoodArtwork kind={establishment.artwork} label={`Ilustração demonstrativa de ${establishment.name}`} className="store-hero__art" />
         <div className="store-hero__content">
-          <div className="store-kicker"><Badge tone="neutral">{establishment.categoryLabel}</Badge><span className={establishment.open ? 'store-open' : 'store-closed'}>{establishment.open ? 'Disponível para pedidos' : 'Indisponível'}</span></div>
+          <div className="store-kicker"><Badge tone="neutral">{establishment.categoryLabel}</Badge><span className={establishment.open ? 'store-open' : 'store-closed'}>{establishment.open ? 'Aberta' : 'Fechada · apenas consulta'}</span></div>
           <h1>{establishment.name}</h1><p>{establishment.description}</p>
-          <div className="store-meta"><span><Icon name="star" size={16} /> {establishment.rating.toFixed(1)} <small>({establishment.reviewCount} avaliações demonstrativas)</small></span><span><Icon name="clock" size={16} /> {establishment.deliveryMin}–{establishment.deliveryMax} min</span><span><Icon name="pin" size={16} /> {establishment.distance}</span></div>
+          <div className="store-meta">{establishment.reviewCount > 0 && <span><Icon name="star" size={16} /> {establishment.rating.toFixed(1)} <small>({establishment.reviewCount} {establishment.reviewCount === 1 ? 'avaliação demonstrativa' : 'avaliações demonstrativas'})</small></span>}<span><Icon name="clock" size={16} /> {establishment.deliveryMin}–{establishment.deliveryMax} min</span><span><Icon name="pin" size={16} /> {establishment.distance}</span></div>
           <div className="store-fees"><span>Entrega <strong>{formatBRL(establishment.deliveryFeeCents)}</strong></span>{establishment.minOrderCents > 0 && <span>Pedido mínimo <strong>{formatBRL(establishment.minOrderCents)}</strong></span>}{establishment.hoursLabel && <span>{establishment.hoursLabel}</span>}</div>
           <small className="data-disclaimer">Informações demonstrativas; horário não informado.</small>
         </div>
         <button className={`favorite-toggle favorite-toggle--large ${state.favorites.includes(establishment.id) ? 'is-active' : ''}`} onClick={() => toggleFavorite(establishment.id)} aria-label={state.favorites.includes(establishment.id) ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}><Icon name="heart" /></button>
       </section>
       <div className="store-menu-toolbar"><div><span className="eyebrow">Cardápio</span><h2>Escolha seu próximo favorito</h2></div><Badge tone="success">Uma loja por pedido</Badge></div>
-      {!groups.length && <p role="status">Nenhum produto disponível no momento.</p>}
+      {!groups.length && <p role="status">Esta loja ainda não tem produtos disponíveis.</p>}
       {groups.map((group) => (
         <section className="section-block menu-group" key={group}>
           <div className="section-heading"><div><h2>{group}</h2></div></div>
-          <div className="product-grid">{establishment.products.filter((product) => product.category === group).map((product) => <ProductCard product={product} key={product.id} />)}</div>
+          <div className="product-grid">{establishment.products.filter((product) => product.category === group).map((product) => <ProductCard open={establishment.open} product={product} key={product.id} />)}</div>
         </section>
       ))}
       <div className="store-cart-note"><span>Os produtos deste pedido são deste estabelecimento.</span><Link to="/sacola">Ver sacola <Icon name="arrow" size={17} /></Link></div>
@@ -264,7 +256,7 @@ export function ProductPage() {
         <div className="product-detail__visual"><FoodArtwork kind={product.artwork} label={`Ilustração demonstrativa de ${product.name}`} className="product-detail__art" /><div className="product-origin"><strong>{store.name}</strong><p>Ilustração local de demonstração. Consulte o estabelecimento sobre ingredientes e alergênicos.</p></div></div>
         <div className="product-detail__body">
           <span className="eyebrow">{store.categoryLabel}</span><h1>{product.name}</h1><p>{product.description}</p><strong className="product-detail__price">{formatBRL(product.priceCents)}</strong>
-          {!product.available || !store.open ? <Badge tone="neutral">Indisponível</Badge> : <>
+          {!product.available || !store.open ? <Badge tone="neutral">{store.open ? 'Produto indisponível' : 'Loja fechada · apenas consulta'}</Badge> : <>
             {product.addOns && product.addOns.length > 0 && <fieldset className="addon-list"><legend>Deixe do seu jeito</legend><p>Adicionais opcionais</p>{product.addOns.map((addon) => <label className="addon-option" key={addon.id}><input type="checkbox" checked={selected.includes(addon.id)} onChange={() => setSelected((current) => current.includes(addon.id) ? current.filter((id) => id !== addon.id) : [...current, addon.id])} /><span className="addon-option__check" aria-hidden="true"><Icon name="check" size={15} /></span><span>{addon.name}</span><strong>+ {formatBRL(addon.priceCents)}</strong></label>)}</fieldset>}
             <label className="field product-note"><span className="field__label">Alguma observação?</span><textarea className="input textarea" value={note} onChange={(event) => setNote(event.target.value)} maxLength={220} placeholder="Toque para escrever uma observação (opcional)" /></label>
             <div className="product-detail__actions"><div className="quantity-stepper" aria-label="Quantidade"><button aria-label="Diminuir quantidade" onClick={() => setQuantity((value) => Math.max(1, value - 1))}>−</button><span>{quantity}</span><button disabled={quantity >= 20} aria-label="Aumentar quantidade" onClick={() => setQuantity((value) => value + 1)}>+</button></div><Button onClick={() => submit()}>{message || (editItemId ? `Salvar alterações · ${formatBRL(total)}` : `Adicionar à sacola · ${formatBRL(total)}`)}</Button></div>

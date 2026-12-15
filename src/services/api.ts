@@ -44,7 +44,7 @@ export type ApiOrder = ClientOrder & { customerName?: string; simulation?: boole
 export function mapApiEstablishment(s: ApiEstablishment): Establishment {
   return {
     ...s,
-    open: s.isOpen ?? s.open ?? true,
+    open: s.isOpen ?? s.open ?? false,
     products: s.products.map((p) => ({ ...p, addOns: p.addOns ?? [] })),
   };
 }

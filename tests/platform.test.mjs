@@ -229,3 +229,52 @@ test('RF19 matriz dos sete perfis e disputa entre decisões opostas', async t =>
   for (let i=0; i<100 && mail.length<notices.length; i++) await delay(10);
   assert.equal(mail.filter(m=>m.text.includes('aprovado')).length,1);
 });
+
+test('RF02 · nova loja aprovada entra fechada no catálogo, sem publicar candidaturas', async t => {
+  const { request, main, post, login } = await setup(t);
+  const stores = async () => (await request('GET', 'establishments', 200)).data;
+  const count = (await stores()).length;
+  await post(mine, 201, '', shop);
+  await post(mine, 201, '', { ...shop, ...person('second'), store: 'Outra', document: '11222333000181' });
+  const applications = (await request('GET', panel, 200, main)).data;
+  const decide = (name, status) => post(panel, 200, main, {
+    applicant: applications.find(a => a.store === name).applicant, status, revision: 1,
+    ...(status === 'rejected' ? { reason: 'Rever cadastro' } : {}),
+  });
+  assert.equal((await stores()).length, count);
+  await decide('Outra', 'rejected');
+  await decide(shop.store, 'approved');
+  const list = await stores();
+  assert.equal(list.length, count + 1);
+  const last = list.at(-1);
+  assert.equal(last.name, shop.store);
+  assert.equal(last.open, false);
+  assert.deepEqual(last.products, []);
+  assert.ok(!list.some(s => s.name === 'Outra'));
+  const merchant = await login('shop');
+  const product = (await post('merchant/products', 201, merchant, {
+    name: 'Açaí', description: 'Tigela', category: 'Frutas', priceCents: 500, available: true,
+  })).data;
+  const check = async expected => {
+    const current = await stores();
+    const items = current.find(s => s.id === last.id).products;
+    assert.deepEqual(items.map(p => p.id), expected);
+    assert.deepEqual((await request('GET', 'products?establishmentId=' + last.id, 200)).data, items);
+    assert.equal(current.filter(s => s.products.some(p => p.id === product.id)).length, expected.length);
+  };
+  await check([product.id]);
+  const client = (await post('auth/register', 201, '', person('customer'))).cookie;
+  await post('orders', 400, client, { establishmentId: last.id,
+    address: { street: 'Rua A', number: '1', city: 'Teste', district: 'Centro' }, paymentAgreement: 'at_delivery',
+    items: [{ productId: product.id, quantity: 1, addOns: [] }] });
+  const path = 'merchant/products/' + product.id;
+  await request('PATCH', path, 200, merchant, { available: false });
+  await check([]);
+  await request('PATCH', path, 200, merchant, { available: true });
+  await check([product.id]);
+  await request('DELETE', path, 200, merchant);
+  await check([]);
+  await request('PATCH', 'merchant/profile', 200, merchant, { isOpen: true });
+  assert.ok((await stores()).find(s => s.id === last.id).open);
+  assert.deepEqual(await stores(), await stores());
+});
