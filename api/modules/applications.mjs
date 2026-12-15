@@ -120,8 +120,9 @@ export function decide({ session, body, res }) {
   });
   send(res,200,{ status, notification: 'created' });
   void deliver('decision',message.email,'Pertô · Cadastro de estabelecimento',
-    (status === 'approved' ? 'Cadastro aprovado.' : 'Cadastro rejeitado.') +
-    ' Consulte os detalhes na área de cadastro do estabelecimento.',message.lastInsertRowid);
+    status === 'approved' ? 'Cadastro aprovado. Consulte os detalhes na área de cadastro do estabelecimento.' :
+      `Pertô · Cadastro rejeitado.\nMotivo: ${reason}\n\nAcesse a área de cadastro do estabelecimento, corrija os dados e reenvie a solicitação.`,
+    message.lastInsertRowid);
 }
 
 export function inbox({ session, res, req, body }) {

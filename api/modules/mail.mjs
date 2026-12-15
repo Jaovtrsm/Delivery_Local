@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { db } from '../database/connection.mjs';
 import { environment } from '../config.mjs';
 
@@ -23,24 +24,60 @@ async function transport(message) {
   const client = nodemailer.createTransport({
     host: env.SMTP_HOST, port, secure, requireTLS: !secure,
     auth: { user: env.SMTP_USER, pass: env.SMTP_PASS },
-    connectionTimeout: 5000, greetingTimeout: 5000, socketTimeout: 10000,
+    connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 30000,
     disableFileAccess: true, disableUrlAccess: true,
   });
   await client.sendMail({ ...message, from: env.MAIL_FROM });
   return 'accepted';
 }
 
-// O resultado externo é independente da transação da decisão.
+function diagnose(error) {
+  const { code, command, responseCode, timeoutType, permanent, accepted } = error ?? {};
+  const canRetry = !permanent && !accepted?.length;
+  if (code === 'EAUTH' || /^AUTH\b/.test(command) || [432, 530, 534, 535, 538].includes(responseCode))
+    return { category: 'authentication_error' };
+  if (Number.isInteger(responseCode) && responseCode >= 500 && responseCode < 600)
+    return { category: command === 'RCPT TO' ? 'recipient_rejected' : 'permanent_smtp_error' };
+  if (Number.isInteger(responseCode) && responseCode >= 400 && responseCode < 500) {
+    const retry = canRetry && code === 'EENVELOPE' && ['MAIL FROM', 'RCPT TO'].includes(command) &&
+      [421, 450, 451, 452].includes(responseCode);
+    return { category: 'temporary_smtp_error', retry };
+  }
+  if (code === 'ETIMEDOUT') {
+    // O Nodemailer também usa CONN para inatividade do socket após DATA.
+    const retry = canRetry && responseCode == null && command === 'CONN' &&
+      ['CONNECT_TIMEOUT', 'GREETING_TIMEOUT'].includes(timeoutType);
+    return { category: 'timeout', retry };
+  }
+  if (['ECONNECTION', 'ESOCKET', 'EDNS', 'ETLS', 'ECONNRESET', 'ECONNREFUSED'].includes(code))
+    return { category: 'connection_error' };
+  return { category: 'unknown_error' };
+}
+
+async function sendMessage(id, message) {
+  if (!mailbox(message.to)) {
+    console.warn('mail_attempts', id, 'recipient_rejected');
+    return 'failed';
+  }
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      return await transport(message);
+    } catch (error) {
+      const { category, retry } = diagnose(error);
+      console.warn('mail_attempts', id, category, attempt);
+      if (!retry || attempt === 2) break;
+      await delay(500);
+    }
+  }
+  return 'failed';
+}
+
+// Uma linha por envio lógico. A repetição não refaz a decisão nem a notificação.
 export async function deliver(kind, to, subject, text, decision = null) {
   try {
     const { lastInsertRowid } = db.prepare('INSERT INTO mail_attempts(decision,kind,started) VALUES(?,?,?)')
       .run(decision,kind,new Date().toISOString());
-    let result = 'failed';
-    try {
-      // Um único destinatário, inclusive para contas legadas.
-      if (mailbox(to))
-        result = await transport({ to, subject, text });
-    } catch { /* Nunca registrar respostas SMTP ou conteúdo. */ }
+    const result = await sendMessage(lastInsertRowid, { to, subject, text });
     db.prepare('UPDATE mail_attempts SET result=?,finished=? WHERE id=?')
       .run(result,new Date().toISOString(),lastInsertRowid);
   } catch {
