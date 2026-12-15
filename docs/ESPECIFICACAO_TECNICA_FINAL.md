@@ -14,7 +14,7 @@ Pedidos dispersos por telefone e redes sociais dificultam a conferência de valo
 
 Não há cobrança eletrônica, GPS, chat, entregador próprio, rotas otimizadas, cupons ou fidelidade. A entrega cabe às partes. Favoritos, avaliações e alterações locais de perfil são temporários.
 
-Os 20 RF estão implementados na integração. **AT** indica aprovação automática nos cenários descritos com homologação final pendente. **Local** limita o canal de e-mail à simulação. O histórico manual foi informado por João, por fase ou grupo. As referências F1, F2 e F3 não atribuem aceite individual a um teste sem evidência específica. **—** indica ausência de registro específico.
+Os 20 RF estão implementados na integração. **AT** indica aprovação automática nos cenários descritos com homologação final pendente. O histórico manual foi informado por João, por fase, grupo ou requisito. As referências F1, F2 e F3 não atribuem aceite individual a um teste sem evidência específica. **—** indica ausência de registro específico.
 
 Os arquivos de interface estão em src/features, os módulos em api/modules e os testes em tests/ com sufixo .test.mjs. As rotas têm prefixo /api. A tabela de [operações e permissões](evidencias/ROTAS.md) detalha os métodos.
 
@@ -29,17 +29,17 @@ Os arquivos de interface estão em src/features, os módulos em api/modules e os
 |RF07 Receber responsável, loja, documento, endereço, telefone, e-mail e senha|Platform, applications|POST applications|platform · cadastro, duplicata e campos inválidos|F3 solicitações|AT · revisar avisos de privacidade|
 |RF08 Aprovar ou rejeitar com motivo, operação só após aprovação|Platform, applications|admin/applications|platform · negação sem motivo, mudança de perfil, loja fechada e concorrência|F3 administração|AT · verificar reentrada|
 |RF09 Editar pendência própria, corrigir rejeição e reenviar com revisão|Platform, applications|GET e PATCH applications|platform · escopo, versão obsoleta e reenvio|F3 solicitações|AT · conferir edição em abas|
-|RF10 Avisar aprovação e rejeição em caixa persistente e e-mail|Platform, applications e mail|notifications e admin/applications|platform · captura JSON, leitura, falha de transporte e decisão preservada|F3 avisos internos|Local · entrega SMTP externa não verificada|
+|RF10 Avisar aprovação e rejeição em caixa persistente e e-mail|Platform, applications e mail|notifications e admin/applications|platform e mail · motivo, leitura, isolamento, falhas e repetição limitada|João · 15/18 em cd1367d, aprovação recebida|Parcial · confirmar rejeição com motivo e ausência de duplicação após o ajuste|
 |RF11 Auditar autor, alvo, motivo, resultado e horário|Platform, applications, decisions no SQLite|admin/applications e applications|platform · releitura da decisão após reinício e histórico por perfil|F3 administração|AT · comparar visibilidade do revisor|
 |RF12 Criar, editar, pausar e arquivar produtos da loja sem perder histórico|MerchantPages e catalog|merchant/products e /{id}|orders e security · preço, pausa, arquivo e isolamento|F3 regressão comercial geral|AT · editor e confirmação em tela|
 |RF13 Atender só a loja vinculada e recusar no recebimento|MerchantPages, auth e orders|orders, orders/{id}, /refuse|orders · duas lojas e terminal refused|F1 painel e recusa, F2 pedidos|AT · filtros e lista atualizada|
 |RF14 Persistir anterior, novo, responsável e instante atomicamente|OrderHistory, orders, versions|GET orders e orders/{id}|migrations e orders · legado, autor, histórico e falha induzida|F2 pedidos|AT · conferir eventos novos e antigos|
 |RF15 Avançar recebido → preparo → saída → entregue sem saltos|MerchantPages e orders|orders/{id}/status|orders · matriz 6 × 6 e concorrência|F1 avanço|AT · testar dois operadores|
-|RF16 Cancelar no recebimento, pedir análise no preparo, contato em trânsito e vedação após entrega|OrderPages, MerchantPages e orders|orders/{id}/cancel, /cancellation-request, /cancellation-decision|orders · aceite, negativa, reenvio, análise obsoleta, saída, rollback e disputa|F2 fluxo inicial, sem aceite da nova análise|AT · homologar decisões e orientação nas quatro etapas|
+|RF16 Cancelar no recebimento, pedir análise no preparo, contato em trânsito e vedação após entrega|OrderPages, MerchantPages e orders|orders/{id}/cancel, /cancellation-request, /cancellation-decision|orders · aceite, negativa, reenvio, análise obsoleta, saída, rollback e disputa|João · 27/27 em cd1367d|Homologado na referência|
 |RF17 Registrar pagamento direto na entrega ou combinado|OrderPages, MerchantPages e orders|POST e GET orders|orders · duas modalidades e rejeição de online|F1 compra geral|AT · conferir texto em ambos os perfis|
 |RF18 Principal único por comando, só ele cria administradores|bootstrap.mjs, Platform e platform|admin/accounts|platform · principal único e negativas|F3 administração|AT · repetir comando em terminal isolado|
 |RF19 Validar perfil, propriedade, vínculo e origem no servidor|app.mjs, auth, sessions e api.ts|Todas as rotas protegidas|security, privacy, platform e orders · sete contextos e negativas entre lojas e clientes|F2 privacidade, F3 áreas restritas|AT · dispositivo compartilhado e expiração|
-|RF20 Redefinir senha por link único de 15 min com hash e revogação|AccountPages, recovery, mail e sessions|auth/recovery, auth/reset|platform · resposta neutra, adulteração, prazo, troca de e-mail, limites, corrida e novo login|—|Local · recuperação manual e entrega externa pendentes|
+|RF20 Redefinir senha por link único de 15 min com hash e revogação|AccountPages, recovery, mail e sessions|auth/recovery, auth/reset|platform e mail · token único, repetição do mesmo link, prazo, revogação e limites|João · 14/14 com Gmail em cd1367d|Homologado na referência · regressão simulada após o ajuste|
 
 
 |RNF|Critério e situação|
@@ -86,7 +86,7 @@ O [esquema SQL](diagramas/schema.sql) contém tabelas, atributos, tipos, default
 |Identidade|users com e-mail único, perfil e índice parcial de principal único. sessions admite várias sessões. password_resets permite um hash vigente por conta.|
 |Comércio|establishments e users possuem referências opcionais em sentidos distintos. A API exige correspondência para operar. products pertence a uma loja. customer_addresses guarda JSON por titular.|
 |Compra|orders tem código único e endereço copiado. order_items referencia produto e preserva nome, preço, quantidade e adicionais. order_events mantém anterior, novo, nome, vínculo do autor quando conhecido, horário, tipo e nota.|
-|Plataforma|applications usa applicant como PK e documento único. decisions impede duplicação do par applicant e revision. notifications admite um registro por decisão. mail_attempts aceita decisão nula na recuperação e uma tentativa por decisão vinculada.|
+|Plataforma|applications usa applicant como PK e documento único. decisions impede duplicação do par applicant e revision. notifications admite um registro por decisão. mail_attempts aceita decisão nula na recuperação e uma linha por decisão vinculada, com o resultado final de até duas chamadas ao transporte. Ver [critérios de repetição](../README.md#notificações-e-smtp).|
 |Migração|schema_migrations ordena versões e migration_warnings sinaliza ambiguidades do legado.|
 
 A sacola existe em memória. Pagamento é uma modalidade do pedido. Administrador principal é uma condição de users. Cancelamentos usam os eventos e o marcador de solicitação em orders. Não existem tabelas independentes para esses conceitos. O serviço valida transições e propriedade além das restrições físicas.
@@ -139,7 +139,7 @@ Senhas com scrypt N=16384, r=8, p=1 e salt individual. Sessão de 12 horas via c
 
 ## 8. Implantação, ambientes e testes
 
-[Instruções e configuração](../README.md) · [Evidências e checklist](evidencias/README.md). Testes sintéticos e Node 26.13.1. Clone local limpo em 7ad637a, npm ci offline, 48/48, TypeScript e build runner aprovados. Build padrão limitado pelo esbuild no executor. Histórico manual informado por João de 10/10, 21/21 e 42/42 nas respectivas fases. RF10 e RF20 com transporte JSON e captura IPC. SMTP externo sem entrega comprovada. A Fase 7 ampliou a suíte a 50/50 com validação de host e backup. [Avaliação e procedimento](IMPLANTACAO.md). Hospedagem pública não ativada. O pacote Swagger UI é opcional para consulta local. A coleção não foi executada no Postman.
+[Instruções e configuração](../README.md) · [Evidências e checklist](evidencias/README.md). Testes sintéticos e Node 26.13.1. Clone local limpo em 7ad637a, npm ci offline, 48/48, TypeScript e build runner aprovados. Build padrão limitado pelo esbuild no executor. Histórico manual informado por João de 10/10, 21/21 e 42/42 nas respectivas fases. RF10 e RF20 com transporte JSON e captura IPC. Em 15/12, João confirmou recebimento na aprovação e em RF20. A rejeição continua em homologação. A Fase 7 ampliou a suíte a 50/50 com validação de host e backup. O ajuste de SMTP ampliou a suíte a 67/67 em simulação. [Avaliação e procedimento](IMPLANTACAO.md). Hospedagem pública não ativada. O pacote Swagger UI é opcional para consulta local. A coleção não foi executada no Postman.
 
 ## 9. Cronograma e riscos
 

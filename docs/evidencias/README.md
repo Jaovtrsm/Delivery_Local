@@ -1,6 +1,21 @@
 # Evidências e roteiro de aceite · 14/12/2026
 
-## Verificações do executor
+## Complemento de 15/12/2026 · RF10
+
+João relatou RF16 em 27/27 e RF20 em 14/14 com Gmail na versão cd1367d. RF10 ficou em **15/18**. A aprovação chegou, mas a tentativa de rejeição terminou em `failed` após 5,232 s. O tempo não identifica a causa.
+
+O executor confirmou 50/50 antes da edição e 67/67 depois, com 17 novos casos em `node --test tests/mail.test.mjs`. O transporte substituto simula os erros em cópias descartáveis da API. Tipos e build pelo runner passaram. O build padrão teve acesso negado ao diretório ancestral e a auditoria não obteve resposta do registro npm. Sem envio externo pelo executor.
+
+Para concluir o RF10, o responsável deve usar uma base isolada, dois solicitantes de teste e um destinatário autorizado com a [configuração SMTP](../../README.md#notificações-e-smtp).
+
+- [ ] Rejeitar com motivo sintético e marcar o aviso como lido de imediato. Após novo login, conferir motivo, leitura e isolamento do outro solicitante.
+- [ ] Confirmar uma única mensagem de rejeição recebida, com Pertô, motivo e instruções de correção e reenvio. Conferir spam e o resultado final em `mail_attempts`.
+- [ ] Corrigir e reenviar o cadastro, aprovar e confirmar um novo aviso e um único e-mail de aprovação. Conferir que há uma decisão, um aviso e um registro de envio por revisão decidida.
+- [ ] Repetir os itens pendentes do roteiro original e registrar versão, horários, resultado e eventual categoria de falha, sem dados pessoais ou segredos.
+
+## Histórico de 14/12/2026
+
+### Verificações do executor
 
 Fase 7 fechada com 50 testes aprovados, zero falhas, cancelados, ignorados ou pendentes. Inclui dois novos testes de escuta e backup operacional com WAL. O teste HTTP com dist está em [implantação](../IMPLANTACAO.md). TypeScript e Vite com runner aprovados. O bloqueio do build padrão persistiu.
 

@@ -136,7 +136,7 @@ O lojista pode recusar pedidos recebidos da própria loja sem justificar. O banc
 - Os quatro estabelecimentos demonstrativos permanecem sem histórico administrativo retroativo.
 - E-mail externo depende da instalação e configuração autorizada. Pagamentos online, chat e rastreamento GPS seguem fora do escopo.
 - Sacola, favoritos, avaliações e edições locais de perfil são temporários. Os dados originais do perfil vêm da API. Não há sincronização das preferências entre dispositivos.
-- Homologação final, SMTP externo, execução com Node 24 e hospedagem pública permanecem pendentes.
+- RF10 com 15/18 verificações manuais na versão de referência. Falta homologar a rejeição por e-mail após o ajuste. Node 24 e hospedagem pública seguem pendentes.
 
 ## Administração
 
@@ -146,7 +146,18 @@ V6 cria o perfil applicant, solicitações e decisões. Em /estabelecimento envi
 
 ## Notificações e SMTP
 
-V7 grava notificação na transação da decisão. A tentativa externa é separada, com estado em mail_attempts. Sem reenvio automático. Em testes, transporte JSON do Nodemailer com captura em memória via IPC, sem rede. A suíte exige o pacote instalado pelo lockfile. Por padrão SMTP desligado. Após instalar dependências, apenas com autorização, use ambiente privado conforme .env.example, MAIL_MODE=smtp, SMTP_HOST=smtp.gmail.com, SMTP_PORT=465, SMTP_SECURE=true, SMTP_USER e MAIL_FROM da conta autorizada e SMTP_PASS com senha de app se permitida pela conta Google com verificação em duas etapas. Alternativa 587 com false e STARTTLS obrigatório. Não use a senha pessoal. Inicie com variáveis do processo ou node --env-file=.env api/server.mjs. Não coloque credenciais em VITE_*. Consulte [Nodemailer](https://nodemailer.com/smtp) e [Google](https://support.google.com/accounts/answer/185833).
+A decisão e o aviso interno são gravados na mesma transação. A leitura só altera o aviso do titular. O envio ocorre após a confirmação. A rejeição informa o motivo e orienta a corrigir e reenviar o cadastro. Escreva o motivo sem documentos, senhas, tokens ou detalhes internos, pois o destinatário receberá o texto validado.
+
+RF10 e RF20 usam limites de 15 s para conexão, 15 s para saudação e 30 s para inatividade do socket. No Nodemailer 10.6.6, a saudação também depende do tempo restante de conexão. Há no máximo uma repetição após 500 ms, com a mesma mensagem e sem gerar outro token. Ela exige uma das condições abaixo e ausência de indicação de aceite ou erro permanente.
+
+- `ETIMEDOUT` em `CONN`, sem resposta SMTP, com `CONNECT_TIMEOUT` ou `GREETING_TIMEOUT`.
+- `EENVELOPE` em `MAIL FROM` ou `RCPT TO` com resposta 421, 450, 451 ou 452.
+
+Autenticação, destinatário inválido, recusa permanente, etapa incerta, queda de conexão, timeout genérico ou de socket e falha em `DATA` encerram o envio sem repetição. O SMTP não garante entrega exatamente uma vez. `accepted` significa aceite pelo servidor. Verifique também a caixa de entrada e o spam. Não refaça a decisão para forçar o envio.
+
+A tabela V7 `mail_attempts` mantém uma linha por envio lógico, com resultado final após até duas chamadas. As falhas geram avisos no terminal da API com o ID da linha, categoria e número da chamada quando houve transporte. As categorias são `timeout`, `connection_error`, `authentication_error`, `recipient_rejected`, `temporary_smtp_error`, `permanent_smtp_error` e `unknown_error`. A categoria não é persistida no SQLite. Se a API parar, o envio pode ficar ausente ou pendente, sem retomada automática.
+
+Use `node --test tests/mail.test.mjs tests/platform.test.mjs` para simular o transporte e testar a captura JSON local sem SMTP real. Por padrão SMTP desligado. Após instalar dependências, apenas com autorização, use ambiente privado conforme .env.example, MAIL_MODE=smtp, SMTP_HOST=smtp.gmail.com, SMTP_PORT=465, SMTP_SECURE=true, SMTP_USER e MAIL_FROM da conta autorizada e SMTP_PASS com senha de app se permitida pela conta Google com verificação em duas etapas. Alternativa 587 com false e STARTTLS obrigatório. Não use a senha pessoal. Inicie com variáveis do processo ou node --env-file=.env api/server.mjs. Não coloque credenciais em VITE_*. Consulte [Nodemailer](https://nodemailer.com/smtp) e [Google](https://support.google.com/accounts/answer/185833).
 
 ## Recuperação
 
