@@ -14,6 +14,9 @@
   --color-success: #e8f3e9;
   --color-background: #fafaf7;
   --color-surface: #ffffff;
+  --color-control: #78847c;
+  --color-muted-on-tint: #535f58;
+  --target: 44px;
   --color-border: #e5e9e3;
   --color-accent-soft: #fcece9;
   --color-accent-border: #edaaa4;

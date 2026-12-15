@@ -20,7 +20,7 @@ export function ClientLayout() {
       <header className="client-header">
         <Container className="client-header__inner">
           <Link to="/" className="client-brand" aria-label="Pertô — página inicial">
-            <img src={logo} alt="Pertô" />
+            <img src={logo} alt="Pertô" /><small>Cliente</small>
           </Link>
           <Link className="address-pill" to="/enderecos">
             <Icon name="pin" size={19} />

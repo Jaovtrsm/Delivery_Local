@@ -30,12 +30,24 @@ input {
   -webkit-tap-highlight-color: transparent;
 }
 
-button:focus-visible,
-a:focus-visible,
-input:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--color-primary) 42%, transparent);
+:focus-visible {
+  outline: 3px solid var(--color-focus);
   outline-offset: 3px;
 }
+
+body { overflow-wrap: anywhere; }
+:where(main, section, article, div, span, form, fieldset, label, input, select, textarea, a, button) {
+  min-inline-size: 0;
+}
+:where(a:any-link) {
+  color: var(--color-primary-hover);
+  text-underline-offset: .2em;
+}
+:where(a:any-link:hover, a:any-link:focus-visible) {
+  color: var(--color-focus);
+  text-decoration-thickness: 2px;
+}
+:where(a, button, input, select, textarea, summary) { scroll-margin-block: 100px; }
 
 img,
 svg {

@@ -55,7 +55,14 @@ export function CheckoutPage() {
       <div className="checkout-layout checkout-page-layout">
         <div className="checkout-main">
           <Card className="checkout-section"><div className="section-heading"><div><span className="eyebrow">Entrega</span><h2>Onde vamos entregar?</h2></div><Link to="/enderecos?returnTo=checkout">Alterar</Link></div>
-            {selectedAddress ? <div className="selected-address"><Icon name="pin" /><span><strong>{selectedAddress.label}</strong><span>{selectedAddress.street}, {selectedAddress.number}{selectedAddress.complement ? ' · ' + selectedAddress.complement : ''} · {selectedAddress.district}</span><small>{selectedAddress.city} · {selectedAddress.postalCode}</small></span><Icon name="check" /></div> : <div className="address-missing"><p>Escolha um endereço salvo para seguir.</p><Link to="/enderecos?returnTo=checkout">Selecionar endereço</Link></div>}
+            {selectedAddress ? <div className="selected-address"><Icon name="pin" /><div className="address-lines">
+              <strong>{selectedAddress.label}</strong>
+              <span>{selectedAddress.street}, {selectedAddress.number}</span>
+              {selectedAddress.complement && <span>Complemento · {selectedAddress.complement}</span>}
+              <span>{selectedAddress.district}</span>
+              <span>{selectedAddress.city}</span>
+              <span>CEP {selectedAddress.postalCode}</span>
+            </div><Icon name="check" /></div> : <div className="address-missing"><p>Escolha um endereço salvo para seguir.</p><Link to="/enderecos?returnTo=checkout">Selecionar endereço</Link></div>}
             <Link className="add-address-link" to="/enderecos/novo?returnTo=checkout">Usar um novo endereço</Link>
           </Card>
           <Card className="eta-notice"><Icon name="clock" size={21} /><div><span className="eyebrow">Previsão demonstrativa</span><strong>{cartEstablishment.deliveryMin}–{cartEstablishment.deliveryMax} min</strong><p>Estimativa local, sujeita à confirmação do estabelecimento.</p></div></Card>

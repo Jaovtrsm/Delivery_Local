@@ -60,6 +60,8 @@
 }
 
 .button {
+  text-decoration: none;
+  max-width: 100%;
   display: inline-flex;
   min-height: 48px;
   align-items: center;
@@ -99,7 +101,7 @@
 }
 
 .button--secondary {
-  border-color: var(--color-border);
+  border-color: var(--color-control);
   color: var(--color-text);
   background: var(--color-surface);
 }
@@ -114,9 +116,16 @@
   background: var(--color-accent-soft);
 }
 
-.button--quiet:hover:not(:disabled) {
-  background: var(--color-accent-soft);
+.button--quiet:hover:not(:disabled) { color: var(--color-focus); border-color: currentColor; }
+.button--text {
+  background: transparent;
+  color: var(--color-primary-hover);
+  text-decoration: underline;
 }
+.button--danger { color: white; background: var(--color-primary-hover); }
+.button--danger:hover:not(:disabled) { background: var(--color-focus); }
+.button--text:hover:not(:disabled) { color: var(--color-focus); }
+
 
 .field {
   display: grid;
@@ -131,20 +140,20 @@
 
 .input {
   width: 100%;
-  min-height: 50px;
+  min-height: 54px;
   padding: 0.75rem 0.875rem;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-control);
   border-radius: var(--radius-sm);
   color: var(--color-text);
   background: var(--color-surface);
 }
 
 .input::placeholder {
-  color: #87908a;
+  color: var(--color-text-secondary);
 }
 
 .input:hover {
-  border-color: #c9d0c9;
+  border-color: var(--color-text-secondary);
 }
 
 .field__hint {

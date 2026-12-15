@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import logo from '../assets/brand/logo.svg';
 import { Link } from 'react-router-dom';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
@@ -29,7 +30,7 @@ export function ActionForm({ children, submit, label }: {
     {children}
     {error && <p role="alert" className="inline-alert">{error}</p>}
     {message && <p role="status" className="inline-success">{message}</p>}
-    <Button type="submit" disabled={busy}>{busy ? 'Aguarde…' : label}</Button>
+    <Button variant={label === 'Sair' ? 'text' : 'primary'} type="submit" disabled={busy}>{busy ? 'Aguarde…' : label}</Button>
   </form>;
 }
 
@@ -45,7 +46,9 @@ export function Platform({ applicant = false }: { applicant?: boolean }) {
   }, []);
   const admin = user?.role === 'platform_admin';
   return <Container className="page-shell narrow-page platform-page">
-    <Link className="back-link" to="/">Pertô · Início</Link>
+    <header><Link className="merchant-wordmark" to="/">
+      <img src={logo} alt="Pertô" /><span>{applicant ? 'Estabelecimento' : 'Administração'}</span>
+    </Link></header>
     <h1>{applicant ? 'Cadastro do estabelecimento' : 'Administração'}</h1>
     {error ? <p role="alert">{error}</p> : user === undefined ? <p role="status">Carregando…</p> :
       !(applicant ? user?.role === 'applicant' || user?.role === 'merchant' : admin) ?
